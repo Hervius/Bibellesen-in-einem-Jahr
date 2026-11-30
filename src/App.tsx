@@ -132,7 +132,7 @@ function App() {
           href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/"
           target="_blank"
           rel="noopener noreferrer"
-          style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}
+          style={{ color: '#0A66C2', textDecoration: 'none', cursor: 'pointer' }}
         >
           MMpoka
         </a>
