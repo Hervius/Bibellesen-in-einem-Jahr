@@ -127,7 +127,15 @@ function App() {
 
       {/* Footer / Copyright */}
       <div style={{ marginTop: '30px', paddingTop: '15px', borderTop: '1px solid #ccc', textAlign: 'center', color: '#666', fontSize: '14px' }}>
-        {t.copyright}
+        © {currentYear}{' '}
+        <a
+          href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}
+        >
+          MMpoka
+        </a>
       </div>
     </div>
   )
