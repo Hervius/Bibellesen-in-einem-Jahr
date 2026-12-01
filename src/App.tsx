@@ -91,43 +91,60 @@ function App() {
     await supabase.auth.signOut()
   }
 
-  // --- Intelligente Datums-Berechnung (Löst das Dezember-Problem) ---
+  // --- DER INTELLIGENTE ALGORITHMUS ---
+  
   const today = new Date()
   const isCurrentYear = today.getFullYear() === year
-  const startOfYear = new Date(year, 0, 0)
-  const diff = today.getTime() - startOfYear.getTime()
-  const oneDay = 1000 * 60 * 60 * 24
-  const dayOfYear = Math.floor(diff / oneDay)
-
-  const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0)
-  const daysInYear = isLeapYear ? 366 : 365
-
+  
   // Wir erstellen die Zeilen für die Tabelle dynamisch basierend auf dem Jahr
   const rows = useMemo(() => {
     const tempRows = []
+    
+    // 1. Alle Tage des Jahres ermitteln
+    const daysInYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0) ? 366 : 365
+    
+    // 2. Alle Lesetage (Mo-Sa) im Jahr finden
+    const readingDates: Date[] = []
+    for (let d = 1; d <= daysInYear; d++) {
+      const date = new Date(year, 0, d)
+      if (date.getDay() !== 0) { // 0 = Sonntag
+        readingDates.push(date)
+      }
+    }
+
+    // 3. Die 313 Einträge aus dem Plan auf die verfügbaren Lesetage verteilen
+    // Wenn das Jahr mehr Lesetage hat (z.B. Schaltjahr), verteilen wir die Einträge gleichmäßig.
+    const totalPlanEntries = readingPlan.length
+    const totalReadingDays = readingDates.length
+
+    // Wir gehen jeden Tag des Jahres durch (1 bis 365/366)
     for (let d = 1; d <= daysInYear; d++) {
       const date = new Date(year, 0, d)
       const isSunday = date.getDay() === 0
       
-      // Den passenden Eintrag im Plan finden
-      // Wenn es ein Schaltjahr ist und wir beim Tag 366 sind (oder der Plan keinen Eintrag hat),
-      // zeigen wir einen "Reservetag" an.
-      const planEntry = readingPlan.find(p => p.day === d)
-      
+      let planEntry = null
+      if (!isSunday) {
+        // Berechne den Index im Plan basierend auf dem Verhältnis der Lesetage
+        const readingDayIndex = readingDates.findIndex(rd => rd.getTime() === date.getTime())
+        // Mathematische Verteilung: (aktueller Lesetag / Gesamtlesetage) * Gesamtplaneinträge
+        const planIndex = Math.floor((readingDayIndex / totalReadingDays) * totalPlanEntries)
+        
+        // Fallback, falls der Index durch Rundung überschritten wird
+        planEntry = readingPlan[Math.min(planIndex, totalPlanEntries - 1)]
+      }
+
       tempRows.push({
         day: d,
         date,
         isSunday,
         ot: planEntry?.ot || null,
-        nt: planEntry?.nt || null,
-        isReserve: !planEntry
+        nt: planEntry?.nt || null
       })
     }
     return tempRows
-  }, [year, daysInYear])
+  }, [year])
 
   const readingDaysInYear = rows.filter(r => !r.isSunday).length
-  const planLength = readingPlan.length
 
   const getDateForDay = (date: Date) => {
     const locale = lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE'
@@ -149,7 +166,6 @@ function App() {
       loginHint: 'Melde dich an, um deinen Fortschritt zu speichern.', emailPlaceholder: 'deine@email.de', sendLink: 'Link senden', 
       sending: 'Sende …', linkSent: 'Link gesendet! Prüfe dein Postfach.', signedInAs: 'Angemeldet als', signOut: 'Abmelden', 
       rest: 'Ruhetag (Sonntag)', 
-      reserve: 'Reservetag – freie Wiederholung',
       hint: 'Gelesen wird von Montag bis Samstag, der Sonntag ist Ruhetag.'
     },
     fr: { 
@@ -158,7 +174,6 @@ function App() {
       loginHint: 'Connectez-vous pour enregistrer votre progression.', emailPlaceholder: 'votre@email.fr', sendLink: 'Envoyer le lien', 
       sending: 'Envoi …', linkSent: 'Lien envoyé! Vérifiez votre boîte mail.', signedInAs: 'Connecté en tant que', signOut: 'Se déconnecter', 
       rest: 'Jour de repos (dimanche)',
-      reserve: 'Jour de réserve – relecture libre',
       hint: 'On lit du lundi au samedi, le dimanche est un jour de repos.'
     },
     en: { 
@@ -167,7 +182,6 @@ function App() {
       loginHint: 'Sign in to save your progress.', emailPlaceholder: 'your@email.com', sendLink: 'Send link', 
       sending: 'Sending …', linkSent: 'Link sent! Check your inbox.', signedInAs: 'Signed in as', signOut: 'Sign out', 
       rest: 'Rest day (Sunday)',
-      reserve: 'Reserve day – free review',
       hint: 'Read from Monday to Saturday, Sunday is a rest day.'
     }
   }
@@ -175,7 +189,7 @@ function App() {
   const t = translations[lang]
 
   // Fortschrittsbalken berechnen
-  const doneCount = [...doneDays].filter(d => d <= daysInYear && !rows.find(r => r.day === d)?.isSunday).length
+  const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
   const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
 
   const handleExport = async (type: 'pdf' | 'excel') => {
@@ -189,8 +203,8 @@ function App() {
           exportRows.push({
             dayLabel: String(row.day),
             dateLabel: getDateForDay(row.date),
-            ot: row.isSunday ? t.rest : (row.isReserve ? t.reserve : (row.ot ? row.ot[lang] : '—')),
-            nt: row.isSunday || row.isReserve ? '' : (row.nt ? row.nt[lang] : '—'),
+            ot: row.isSunday ? t.rest : (row.ot ? row.ot[lang] : '—'),
+            nt: row.isSunday ? '' : (row.nt ? row.nt[lang] : '—'),
             done: doneDays.has(row.day)
           })
         }
@@ -302,7 +316,7 @@ function App() {
           </thead>
           <tbody>
             {rows.map((row) => {
-              const isToday = isCurrentYear && row.day === dayOfYear
+              const isToday = isCurrentYear && row.date.getDate() === today.getDate() && row.date.getMonth() === today.getMonth()
               const isDone = doneDays.has(row.day)
               
               let background = 'transparent'
@@ -320,8 +334,6 @@ function App() {
                   
                   {row.isSunday ? (
                     <td colSpan={2}>{t.rest}</td>
-                  ) : row.isReserve ? (
-                    <td colSpan={2}>{t.reserve}</td>
                   ) : (
                     <>
                       <td>{row.ot ? row.ot[lang] : '—'}</td>
