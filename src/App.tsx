@@ -63,38 +63,37 @@ function App() {
 
   const t = translations[lang]
 
-  // Export-Logik
+  // Export-Logik (Nutzt die identische Datumsberechnung wie die Tabelle)
   const handleExport = async (type: 'pdf' | 'excel') => {
     setExporting(type)
     try {
       const monthName = getMonthName(exportMonth)
-      
-      // Wir filtern die Tage, die im ausgewählten Monat liegen
       const exportRows: ExportRow[] = []
-      
-      // Wir gehen jeden Tag des Jahres durch, um zu sehen, ob er im Monat liegt
-      // (Das ist sicherer als nur die Plan-Tage zu nehmen, da der Plan Lücken hat)
-      const daysInMonth = new Date(year, exportMonth + 1, 0).getDate()
-      
-      for (let d = 1; d <= daysInMonth; d++) {
-        const date = new Date(year, exportMonth, d)
-        // Berechne den Tag im Jahr (1-365/366)
-        const startOfYear = new Date(year, 0, 0)
-        const diff = date.getTime() - startOfYear.getTime()
-        const dayInYear = Math.floor(diff / oneDay)
+
+      readingPlan.forEach((item) => {
+        // Wir erstellen das Datum genau so wie in der Tabelle
+        const date = new Date(year, 0, item.day)
         
-        // Finde den passenden Eintrag im Plan
-        const planEntry = readingPlan.find(p => p.day === dayInYear)
-        
-        if (planEntry) {
+        // Wir holen uns den Monat direkt aus diesem Datum
+        const itemMonth = date.getMonth()
+
+        // Wenn der Monat übereinstimmt, fügen wir ihn hinzu
+        if (itemMonth === exportMonth) {
           exportRows.push({
-            dayLabel: String(planEntry.day),
-            dateLabel: getDateForDay(planEntry.day),
-            ot: planEntry.ot ? planEntry.ot[lang] : '—',
-            nt: planEntry.nt ? planEntry.nt[lang] : '—',
-            done: false // Wird später mit Supabase verknüpft
+            dayLabel: String(item.day),
+            dateLabel: getDateForDay(item.day),
+            ot: item.ot ? item.ot[lang] : '—',
+            nt: item.nt ? item.nt[lang] : '—',
+            done: false 
           })
         }
+      })
+
+      // Sicherheitscheck
+      if (exportRows.length === 0) {
+        alert(`Keine Daten für Monat ${exportMonth} gefunden. (Debug: Jahr ${year})`)
+        setExporting(null)
+        return
       }
 
       const options = {
@@ -113,7 +112,7 @@ function App() {
       setExporting(null)
     }
   }
-
+  
   return (
     <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '900px', margin: '0 auto', display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       
