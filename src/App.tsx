@@ -4,7 +4,6 @@ import { exportMonthPdf, exportMonthExcel, type ExportRow } from './lib/exportMo
 import { supabase } from './lib/supabase'
 
 type Lang = 'de' | 'fr' | 'en'
-type User = any
 
 function App() {
   const [lang, setLang] = useState<Lang>('de')
@@ -18,7 +17,7 @@ function App() {
   const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null)
 
   // Supabase State
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<any>(null)
   const [email, setEmail] = useState('')
   const [loginState, setLoginState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [loginError, setLoginError] = useState('')
@@ -35,7 +34,7 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Fortschritt laden, wenn Nutzer oder Jahr sich ändert
+  // Fortschritt laden
   useEffect(() => {
     if (!user) {
       setDoneDays(new Set())
@@ -55,7 +54,6 @@ function App() {
     fetchProgress()
   }, [user, year])
 
-  // Häkchen setzen/entfernen
   const toggleDay = async (day: number) => {
     if (!user) {
       alert(lang === 'de' ? 'Bitte melde dich an, um deinen Fortschritt zu speichern.' : 'Please log in to save your progress.')
@@ -65,12 +63,9 @@ function App() {
     const newDone = new Set(doneDays)
     const isDone = newDone.has(day)
 
-    if (isDone) {
-      newDone.delete(day)
-    } else {
-      newDone.add(day)
-    }
-    setDoneDays(newDone) // Optimistisches Update (UI reagiert sofort)
+    if (isDone) newDone.delete(day)
+    else newDone.add(day)
+    setDoneDays(newDone)
 
     if (isDone) {
       await supabase.from('reading_progress').delete().match({ user_id: user.id, year, day })
@@ -79,7 +74,6 @@ function App() {
     }
   }
 
-  // Login-Funktion
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim()) return
@@ -93,12 +87,11 @@ function App() {
     }
   }
 
-  // Logout
   const handleLogout = async () => {
     await supabase.auth.signOut()
   }
 
-  // --- Restliche UI-Logik (Datum, Übersetzungen, Export) ---
+  // --- Datum und Monat berechnen ---
   const today = new Date()
   const isCurrentYear = today.getFullYear() === year
   const startOfYear = new Date(year, 0, 0)
@@ -119,10 +112,11 @@ function App() {
     return new Date(year, m, 1).toLocaleDateString(locale, { month: 'long' })
   }
 
+  // Übersetzungen
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', loginHint: 'Melde dich an, um deinen Fortschritt zu speichern.', emailPlaceholder: 'deine@email.de', sendLink: 'Link senden', sending: 'Sende …', linkSent: 'Link gesendet! Prüfe dein Postfach.', signedInAs: 'Angemeldet als', signOut: 'Abmelden' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", loginHint: 'Connectez-vous pour enregistrer votre progression.', emailPlaceholder: 'votre@email.fr', sendLink: 'Envoyer le lien', sending: 'Envoi …', linkSent: 'Lien envoyé! Vérifiez votre boîte mail.', signedInAs: 'Connecté en tant que', signOut: 'Se déconnecter' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', loginHint: 'Sign in to save your progress.', emailPlaceholder: 'your@email.com', sendLink: 'Send link', sending: 'Sending …', linkSent: 'Link sent! Check your inbox.', signedInAs: 'Signed in as', signOut: 'Sign out' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', loginHint: 'Melde dich an, um deinen Fortschritt zu speichern.', emailPlaceholder: 'deine@email.de', sendLink: 'Link senden', sending: 'Sende …', linkSent: 'Link gesendet! Prüfe dein Postfach.', signedInAs: 'Angemeldet als', signOut: 'Abmelden', rest: 'Ruhetag (Sonntag)' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", loginHint: 'Connectez-vous pour enregistrer votre progression.', emailPlaceholder: 'votre@email.fr', sendLink: 'Envoyer le lien', sending: 'Envoi …', linkSent: 'Lien envoyé! Vérifiez votre boîte mail.', signedInAs: 'Connecté en tant que', signOut: 'Se déconnecter', rest: 'Jour de repos (dimanche)' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', loginHint: 'Sign in to save your progress.', emailPlaceholder: 'your@email.com', sendLink: 'Send link', sending: 'Sending …', linkSent: 'Link sent! Check your inbox.', signedInAs: 'Signed in as', signOut: 'Sign out', rest: 'Rest day (Sunday)' }
   }
 
   const t = translations[lang]
@@ -136,11 +130,14 @@ function App() {
       readingPlan.forEach((item) => {
         const date = new Date(year, 0, item.day)
         if (date.getMonth() === exportMonth) {
+          // Prüfen, ob es ein Sonntag ist (Ruhetag)
+          const isSunday = date.getDay() === 0;
+          
           exportRows.push({
             dayLabel: String(item.day),
             dateLabel: getDateForDay(item.day),
-            ot: item.ot ? item.ot[lang] : '—',
-            nt: item.nt ? item.nt[lang] : '—',
+            ot: isSunday ? t.rest : (item.ot ? item.ot[lang] : '—'),
+            nt: isSunday ? '' : (item.nt ? item.nt[lang] : '—'),
             done: doneDays.has(item.day)
           })
         }
@@ -240,26 +237,43 @@ function App() {
           </thead>
           <tbody>
             {readingPlan.map((item) => {
+              const date = new Date(year, 0, item.day)
+              const isSunday = date.getDay() === 0
               const isToday = isCurrentYear && item.day === dayOfYear
               const isDone = doneDays.has(item.day)
-              const background = isToday ? '#fff9c4' : isDone ? '#e8f5e9' : 'transparent'
               
+              // Sonntag = Ruhetag (grau), Heute = gelb, Gelesen = grün
+              let background = 'transparent'
+              if (isToday) background = '#fff9c4'
+              else if (isSunday) background = '#f5f5f5'
+              else if (isDone) background = '#e8f5e9'
+
               return (
-                <tr key={item.day} style={{ backgroundColor: background, fontWeight: isToday ? 'bold' : 'normal' }}>
+                <tr key={item.day} style={{ backgroundColor: background, fontWeight: isToday ? 'bold' : 'normal', color: isSunday ? '#888' : 'inherit', fontStyle: isSunday ? 'italic' : 'normal' }}>
                   <td style={{ textAlign: 'center' }}>
                     {item.day}
                     {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#ff9800', color: 'white', padding: '2px 5px', borderRadius: '10px' }}>{t.today}</span>}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>{getDateForDay(item.day)}</td>
-                  <td>{item.ot ? item.ot[lang] : '—'}</td>
-                  <td>{item.nt ? item.nt[lang] : '—'}</td>
+                  
+                  {isSunday ? (
+                    <td colSpan={2}>{t.rest}</td>
+                  ) : (
+                    <>
+                      <td>{item.ot ? item.ot[lang] : '—'}</td>
+                      <td>{item.nt ? item.nt[lang] : '—'}</td>
+                    </>
+                  )}
+
                   <td style={{ textAlign: 'center' }}>
-                    <input 
-                      type="checkbox" 
-                      checked={isDone} 
-                      onChange={() => toggleDay(item.day)} 
-                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                    />
+                    {!isSunday && (
+                      <input 
+                        type="checkbox" 
+                        checked={isDone} 
+                        onChange={() => toggleDay(item.day)} 
+                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                      />
+                    )}
                   </td>
                 </tr>
               )
