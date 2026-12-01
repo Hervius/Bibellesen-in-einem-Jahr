@@ -54,6 +54,23 @@ function App() {
     fetchProgress()
   }, [user, year])
 
+    // --- NEU: Streak (Serie) laden ---
+  const [streak, setStreak] = useState(0)
+
+  useEffect(() => {
+    if (!user) { setStreak(0); return }
+    
+    const fetchStreak = async () => {
+      const { data, error } = await supabase
+        .rpc('get_user_streak', { 
+          target_user_id: user.id, 
+          target_year: year 
+        })
+      if (!error && data) setStreak(data)
+    }
+    fetchStreak()
+  }, [user, year, doneDays]) // doneDays als Dependency, damit es sich aktualisiert, wenn du ein Häkchen setzt
+
   const toggleDay = async (day: number) => {
     if (!user) {
       alert(lang === 'de' ? 'Bitte melde dich an, um deinen Fortschritt zu speichern.' : 'Please log in to save your progress.')
@@ -286,6 +303,13 @@ function App() {
           <div style={{ width: `${percent}%`, height: '100%', backgroundColor: '#4caf50', transition: 'width 0.3s' }} />
         </div>
       </div>
+
+              {/* NEU: Streak-Anzeige */}
+        {user && (
+          <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#e65100', marginTop: '8px' }}>
+            🔥 {lang === 'de' ? 'Aktuelle Serie' : lang === 'fr' ? 'Série actuelle' : 'Current streak'}: {streak} {streak === 1 ? (lang === 'de' ? 'Tag' : lang === 'fr' ? 'jour' : 'day') : (lang === 'de' ? 'Tage' : lang === 'fr' ? 'jours' : 'days')} {lang === 'de' ? 'in Folge' : lang === 'fr' ? "d'affilée" : 'in a row'}
+          </div>
+        )}
 
       {/* Export-Bereich */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '15px', padding: '10px', backgroundColor: '#f9f9f9', borderRadius: '6px', border: '1px solid #eee' }}>
