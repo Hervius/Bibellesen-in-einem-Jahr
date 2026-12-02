@@ -267,10 +267,6 @@ function App() {
 
       <p style={{ margin: '0 0 10px 0', color: '#555', fontSize: '14px' }}>{t.hint}</p>
 
-      <div style={{ fontSize: '16px', fontWeight: 'bold', color: streak > 0 ? '#e65100' : '#888', marginTop: '8px' }}>
-        🔥 {t.streak}: {streak} {t.days}
-      </div>
-
       {/* Login Bereich */}
       {ENABLE_LOGIN && (
         <div style={{ margin: '10px 0', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px', border: '1px solid #cce5ff', fontSize: '14px' }}>
@@ -306,11 +302,9 @@ function App() {
         <div style={{ height: '8px', backgroundColor: '#e0e0e0', borderRadius: '4px', overflow: 'hidden' }}>
           <div style={{ width: `${percent}%`, height: '100%', backgroundColor: '#4caf50', transition: 'width 0.3s' }} />
         </div>
-        {streak > 0 && (
-          <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#e65100', marginTop: '8px' }}>
-            🔥 {t.streak}: {streak} {t.days}
-          </div>
-        )}
+        <div style={{ fontSize: '16px', fontWeight: 'bold', color: streak > 0 ? '#e65100' : '#888', marginTop: '8px' }}>
+          🔥 {t.streak}: {streak} {t.days}
+        </div>
       </div>
 
       {/* Export-Bereich */}
