@@ -131,50 +131,39 @@ function App() {
   const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
   const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
 
-  // --- Streak Berechnung (Echtzeit-Serie) ---
+  // --- Streak Berechnung (Intelligent) ---
   const streak = useMemo(() => {
     if (doneDays.size === 0) return 0
 
-    // Wir suchen den heutigen Tag im aktuellen Jahr
-    const todayIndex = rows.findIndex(r => r.date.getDate() === today.getDate() && r.date.getMonth() === today.getMonth())
-    
-    // Wenn wir in einem vergangenen oder zukünftigen Jahr sind, 
-    // nehmen wir den letzten Tag des Jahres als Referenz (oder 0)
-    let checkIndex = todayIndex
-    if (isCurrentYear && todayIndex === -1) return 0 // Sollte nicht passieren
-    if (!isCurrentYear) {
-       // Wenn wir ein anderes Jahr anschauen, berechnen wir die Serie bis zum Ende des Jahres
-       checkIndex = rows.length - 1
-    }
+    // 1. Wir suchen den Index des LETZTEN Tages, den der Nutzer gelesen hat (egal ob heute oder im Januar)
+    const validReadDays = rows
+      .map((row, index) => ({ ...row, index }))
+      .filter(r => doneDays.has(r.day) && !r.isSunday)
+
+    if (validReadDays.length === 0) return 0
+
+    const lastReadIndex = validReadDays[validReadDays.length - 1].index
 
     let currentStreak = 0
     let checking = true
 
-    // Wir gehen rückwärts vom heutigen Tag (oder Jahresende) bis zum Jahresanfang
-    for (let i = checkIndex; i >= 0 && checking; i--) {
+    // 2. Wir gehen von diesem letzten gelesenen Tag rückwärts
+    for (let i = lastReadIndex; i >= 0 && checking; i--) {
       const row = rows[i]
       
-      // Sonntage ignorieren wir komplett (sie unterbrechen die Serie nicht)
+      // Sonntage überspringen
       if (row.isSunday) continue 
 
-      // Wenn der Tag gelesen wurde, zählen wir die Serie hoch
       if (doneDays.has(row.day)) {
         currentStreak++
       } else {
-        // Wenn der Tag NICHT gelesen wurde, prüfen wir eine Ausnahme:
-        // Wenn es HEUTE ist und noch nicht gelesen wurde, ist die Serie nicht gerissen, 
-        // sie zählt einfach bis gestern weiter.
-        if (i === todayIndex) {
-          continue // Heute noch nicht gelesen, aber Serie bleibt bestehen
-        } else {
-          // Ein vergangener Tag wurde nicht gelesen -> Serie reißt!
-          checking = false 
-        }
+        // Ein Tag in der Vergangenheit (vor dem letzten gelesenen Tag) fehlt -> Serie reißt
+        checking = false 
       }
     }
 
     return currentStreak
-  }, [doneDays, rows, today, isCurrentYear])
+  }, [doneDays, rows])
 
   const getDateForDay = (date: Date) => {
     const locale = lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE'
