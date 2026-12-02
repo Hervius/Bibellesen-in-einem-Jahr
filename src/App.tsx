@@ -133,10 +133,11 @@ function App() {
 
   // --- Streak Berechnung (Lokal) ---
   const streak = useMemo(() => {
-    if (!user && doneDays.size === 0) return 0
-    // Tage sortieren, die gelesen wurden und keine Sonntage sind
+    if (doneDays.size === 0) return 0
+    
+    // Alle gelesenen Tage sortieren, die keine Sonntage sind
     const readDays = [...doneDays]
-      .filter(d => !rows.find(r => r.day === d)?.isSunday)
+      .filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday)
       .sort((a, b) => a - b)
     
     if (readDays.length === 0) return 0
@@ -145,7 +146,8 @@ function App() {
     let maxStreak = 1
     
     for (let i = 1; i < readDays.length; i++) {
-      // Wenn der aktuelle Tag genau 1 Tag nach dem vorherigen ist
+      // Prüfen, ob der aktuelle Tag direkt nach dem vorherigen kommt
+      // (Da Sonntage nicht in readDays sind, zählt Tag 5 nach Tag 3 als "in Folge")
       if (readDays[i] === readDays[i-1] + 1) {
         currentStreak++
         maxStreak = Math.max(maxStreak, currentStreak)
@@ -154,14 +156,8 @@ function App() {
       }
     }
     
-    // Prüfen, ob der letzte gelesene Tag "heute" oder "gestern" war, sonst ist die Serie gerissen
-    const lastRead = readDays[readDays.length - 1]
-    const todayDay = rows.find(r => r.date.getDate() === today.getDate() && r.date.getMonth() === today.getMonth())?.day
-    
-    if (todayDay && lastRead < todayDay - 1) return 0 // Serie gerissen
-    
     return maxStreak
-  }, [doneDays, rows, today, user])
+  }, [doneDays, rows])
 
   const getDateForDay = (date: Date) => {
     const locale = lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE'
