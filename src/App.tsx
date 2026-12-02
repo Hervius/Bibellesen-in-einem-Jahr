@@ -3,7 +3,7 @@ import readingPlan from './data/readingPlan.json'
 import { exportMonthPdf, exportMonthExcel, type ExportRow } from './lib/exportMonth'
 import { useAuth } from './lib/useAuth'
 import { supabase } from './lib/supabase'
-import './App.css' // Das neue CSS laden
+import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
 
@@ -26,45 +26,42 @@ function App() {
   const [isRegistering, setIsRegistering] = useState(false)
   const [authError, setAuthError] = useState('')
 
+  // Der Fortschritt wird NUR noch aus der Datenbank geladen
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
   
-  // Andacht State
   const [devotion, setDevotion] = useState<{verse: string, thought: string} | null>(null)
 
-  // Fortschritt laden
+  // 1. Fortschritt aus Supabase laden (nur wenn angemeldet)
   useEffect(() => {
     if (!user) {
-      const stored = localStorage.getItem(`progress_${year}`)
-      if (stored) setDoneDays(new Set(JSON.parse(stored)))
+      setDoneDays(new Set()) // Wenn abgemeldet, alles auf leer setzen
+      return
     }
-  }, [user, year])
-
-  useEffect(() => {
-    if (!user) return
     const fetchProgress = async () => {
       const { data } = await supabase.from('reading_progress').select('day').eq('user_id', user.id).eq('year', year)
       if (data) {
-        const dbDays = new Set(data.map(d => d.day))
-        setDoneDays(dbDays)
-        localStorage.setItem(`progress_${year}`, JSON.stringify([...dbDays]))
+        setDoneDays(new Set(data.map(d => d.day)))
       }
     }
     fetchProgress()
   }, [user, year])
 
+  // 2. Häkchen setzen (Nur wenn angemeldet)
   const toggleDay = async (day: number) => {
-    // NEU: Wenn nicht angemeldet, abbrechen
-    if (!user) return 
+    if (!user) return // Harte Sperre
+
     const newDone = new Set(doneDays)
     const isDone = newDone.has(day)
     if (isDone) newDone.delete(day)
     else newDone.add(day)
+    
     setDoneDays(newDone)
-    localStorage.setItem(`progress_${year}`, JSON.stringify([...newDone]))
 
-    if (user) {
-      if (isDone) await supabase.from('reading_progress').delete().match({ user_id: user.id, year, day })
-      else await supabase.from('reading_progress').insert({ user_id: user.id, year, day })
+    // In Supabase speichern
+    if (isDone) {
+      await supabase.from('reading_progress').delete().match({ user_id: user.id, year, day })
+    } else {
+      await supabase.from('reading_progress').insert({ user_id: user.id, year, day })
     }
   }
 
@@ -81,7 +78,6 @@ function App() {
     }
   }
 
-  // Jahr und Plan berechnen
   const today = new Date()
   const isCurrentYear = today.getFullYear() === year
   
@@ -113,13 +109,11 @@ function App() {
     return tempRows
   }, [year])
 
-  // Andacht laden
   useEffect(() => {
     const start = new Date(year, 0, 0)
     const diff = new Date().getTime() - start.getTime()
     const currentDay = Math.floor(diff / (1000 * 60 * 60 * 24))
     
-    // Nur laden, wenn wir im aktuellen Jahr sind und der Tag gültig ist
     if (isCurrentYear && currentDay > 0 && currentDay <= 366) {
       supabase.from('daily_devotions').select('verse, thought').eq('day', currentDay).single()
         .then(({ data }) => { if (data) setDevotion(data) })
@@ -132,7 +126,6 @@ function App() {
   const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
   const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
 
-  // Streak
   const streak = useMemo(() => {
     if (doneDays.size === 0) return 0
     const validReadDays = rows.map((row, index) => ({ ...row, index })).filter(r => doneDays.has(r.day) && !r.isSunday)
@@ -162,9 +155,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Dein Fortschritt wird lokal gespeichert. Melde dich an, um ihn zu synchronisieren.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Votre progression est enregistrée localement. Connectez-vous pour la synchroniser.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour" },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Your progress is saved locally. Sign in to sync it.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.' }
   }
 
   const t = translations[lang]
@@ -204,7 +197,6 @@ function App() {
   return (
     <div className="app-container">
       
-      {/* Header */}
       <header className="header">
         <h1>{t.title} {year}</h1>
         <div className="controls">
@@ -221,7 +213,6 @@ function App() {
 
       <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
 
-      {/* Login */}
       {ENABLE_LOGIN && (
         <div className="card auth-box">
           {user ? (
@@ -248,7 +239,6 @@ function App() {
         </div>
       )}
 
-      {/* Andacht */}
       {devotion && (
         <div className="card devotion-box">
           <h3>{t.devotionTitle}</h3>
@@ -257,7 +247,13 @@ function App() {
         </div>
       )}
 
-      {/* Fortschritt */}
+      {/* Hinweis, wenn nicht angemeldet */}
+      {!user && (
+        <div style={{ backgroundColor: '#fef9c3', color: '#854d0e', padding: '12px', borderRadius: '8px', marginBottom: '15px', textAlign: 'center', fontWeight: 'bold' }}>
+          ⚠️ {t.loginToTrack}
+        </div>
+      )}
+
       <div className="card progress-container">
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 'bold' }}>
           <span>{lang === 'de' ? 'Fortschritt' : lang === 'fr' ? 'Progression' : 'Progress'}</span>
@@ -271,7 +267,6 @@ function App() {
         </div>
       </div>
 
-      {/* Export */}
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <select className="select-input" value={exportMonth} onChange={(e) => setExportMonth(Number(e.target.value))}>
           {Array.from({ length: 12 }, (_, m) => m).map(m => <option key={m} value={m}>{getMonthName(m)}</option>)}
@@ -284,7 +279,6 @@ function App() {
         </button>
       </div>
 
-      {/* Tabelle */}
       <div className="table-responsive">
         <table>
           <thead>
@@ -330,9 +324,8 @@ function App() {
                         className="checkbox-input"
                         checked={isDone} 
                         onChange={() => toggleDay(row.day)} 
-                        disabled={!user} // NEU: Deaktiviert, wenn kein User da ist
-                        title={!user ? "Bitte melde dich an, um Häkchen zu setzen." : ""} // NEU: Tooltip
-                        style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }} // NEU: Optik
+                        disabled={!user} 
+                        style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }} 
                       />
                     )}
                   </td>
