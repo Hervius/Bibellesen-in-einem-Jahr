@@ -1,9 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
 import readingPlan from './data/readingPlan.json'
 import { exportMonthPdf, exportMonthExcel, type ExportRow } from './lib/exportMonth'
+import { useAuth } from './lib/useAuth'
 import { supabase } from './lib/supabase'
 
 type Lang = 'de' | 'fr' | 'en'
+
+// Hier kannst du den Login komplett ausblenden, falls gewünscht
+const ENABLE_LOGIN = true 
 
 function App() {
   const [lang, setLang] = useState<Lang>('de')
@@ -16,152 +20,148 @@ function App() {
   const [exportMonth, setExportMonth] = useState(new Date().getMonth())
   const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null)
 
-  // Supabase State
-  const [user, setUser] = useState<any>(null)
+  // Auth State
+  const { user, signIn, signUp, signOut } = useAuth()
   const [email, setEmail] = useState('')
-  const [loginState, setLoginState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [loginError, setLoginError] = useState('')
+  const [password, setPassword] = useState('')
+  const [isRegistering, setIsRegistering] = useState(false)
+  const [authError, setAuthError] = useState('')
+
+  // Fortschritt (Lokal + Online)
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
 
-  // Auf Anmeldung hören
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-    })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-    return () => subscription.unsubscribe()
-  }, [])
-
-  // Fortschritt laden
+  // 1. Fortschritt aus dem LocalStorage laden (wenn nicht angemeldet)
   useEffect(() => {
     if (!user) {
-      setDoneDays(new Set())
-      return
+      const stored = localStorage.getItem(`progress_${year}`)
+      if (stored) setDoneDays(new Set(JSON.parse(stored)))
     }
+  }, [user, year])
+
+  // 2. Fortschritt aus Supabase laden (wenn angemeldet)
+  useEffect(() => {
+    if (!user) return
     const fetchProgress = async () => {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('reading_progress')
         .select('day')
         .eq('user_id', user.id)
         .eq('year', year)
       
-      if (data && !error) {
-        setDoneDays(new Set(data.map(d => d.day)))
+      if (data) {
+        const dbDays = new Set(data.map(d => d.day))
+        setDoneDays(dbDays)
+        // Lokalen Speicher mit Online-Daten überschreiben (Synchronisation)
+        localStorage.setItem(`progress_${year}`, JSON.stringify([...dbDays]))
       }
     }
     fetchProgress()
   }, [user, year])
 
-    // --- NEU: Streak (Serie) laden ---
-  const [streak, setStreak] = useState(0)
-
-  useEffect(() => {
-    if (!user) { setStreak(0); return }
-    
-    const fetchStreak = async () => {
-      const { data, error } = await supabase
-        .rpc('get_user_streak', { 
-          target_user_id: user.id, 
-          target_year: year 
-        })
-      if (!error && data) setStreak(data)
-    }
-    fetchStreak()
-  }, [user, year, doneDays]) // doneDays als Dependency, damit es sich aktualisiert, wenn du ein Häkchen setzt
-
+  // Häkchen setzen (Logik für Lokal und Online)
   const toggleDay = async (day: number) => {
-    if (!user) {
-      alert(lang === 'de' ? 'Bitte melde dich an, um deinen Fortschritt zu speichern.' : 'Please log in to save your progress.')
-      return
-    }
-
     const newDone = new Set(doneDays)
     const isDone = newDone.has(day)
 
     if (isDone) newDone.delete(day)
     else newDone.add(day)
+    
     setDoneDays(newDone)
 
-    if (isDone) {
-      await supabase.from('reading_progress').delete().match({ user_id: user.id, year, day })
-    } else {
-      await supabase.from('reading_progress').insert({ user_id: user.id, year, day })
+    // Immer lokal speichern
+    localStorage.setItem(`progress_${year}`, JSON.stringify([...newDone]))
+
+    // Wenn angemeldet, auch in Supabase speichern
+    if (user) {
+      if (isDone) {
+        await supabase.from('reading_progress').delete().match({ user_id: user.id, year, day })
+      } else {
+        await supabase.from('reading_progress').insert({ user_id: user.id, year, day })
+      }
     }
   }
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) return
-    setLoginState('sending')
-    const { error } = await supabase.auth.signInWithOtp({ email })
-    if (error) {
-      setLoginError(error.message)
-      setLoginState('error')
+    setAuthError('')
+    if (isRegistering) {
+      const { error } = await signUp(email, password)
+      if (error) setAuthError(error.message)
+      else alert('Konto erstellt! Du bist jetzt angemeldet.')
     } else {
-      setLoginState('sent')
+      const { error } = await signIn(email, password)
+      if (error) setAuthError(error.message)
     }
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-  }
-
-  // --- DER INTELLIGENTE ALGORITHMUS ---
-  
+  // --- Intelligente Jahresverteilung ---
   const today = new Date()
   const isCurrentYear = today.getFullYear() === year
   
-  // Wir erstellen die Zeilen für die Tabelle dynamisch basierend auf dem Jahr
   const rows = useMemo(() => {
     const tempRows = []
-    
-    // 1. Alle Tage des Jahres ermitteln
     const daysInYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0) ? 366 : 365
-    
-    // 2. Alle Lesetage (Mo-Sa) im Jahr finden
     const readingDates: Date[] = []
+    
     for (let d = 1; d <= daysInYear; d++) {
       const date = new Date(year, 0, d)
-      if (date.getDay() !== 0) { // 0 = Sonntag
-        readingDates.push(date)
-      }
+      if (date.getDay() !== 0) readingDates.push(date) // Sonntage ignorieren
     }
 
-    // 3. Die 313 Einträge aus dem Plan auf die verfügbaren Lesetage verteilen
-    // Wenn das Jahr mehr Lesetage hat (z.B. Schaltjahr), verteilen wir die Einträge gleichmäßig.
     const totalPlanEntries = readingPlan.length
     const totalReadingDays = readingDates.length
 
-    // Wir gehen jeden Tag des Jahres durch (1 bis 365/366)
     for (let d = 1; d <= daysInYear; d++) {
       const date = new Date(year, 0, d)
       const isSunday = date.getDay() === 0
-      
       let planEntry = null
+      
       if (!isSunday) {
-        // Berechne den Index im Plan basierend auf dem Verhältnis der Lesetage
         const readingDayIndex = readingDates.findIndex(rd => rd.getTime() === date.getTime())
-        // Mathematische Verteilung: (aktueller Lesetag / Gesamtlesetage) * Gesamtplaneinträge
         const planIndex = Math.floor((readingDayIndex / totalReadingDays) * totalPlanEntries)
-        
-        // Fallback, falls der Index durch Rundung überschritten wird
         planEntry = readingPlan[Math.min(planIndex, totalPlanEntries - 1)]
       }
 
-      tempRows.push({
-        day: d,
-        date,
-        isSunday,
-        ot: planEntry?.ot || null,
-        nt: planEntry?.nt || null
-      })
+      tempRows.push({ day: d, date, isSunday, ot: planEntry?.ot || null, nt: planEntry?.nt || null })
     }
     return tempRows
   }, [year])
 
   const readingDaysInYear = rows.filter(r => !r.isSunday).length
+  const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
+  const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
+
+  // --- Streak Berechnung (Lokal) ---
+  const streak = useMemo(() => {
+    if (!user && doneDays.size === 0) return 0
+    // Tage sortieren, die gelesen wurden und keine Sonntage sind
+    const readDays = [...doneDays]
+      .filter(d => !rows.find(r => r.day === d)?.isSunday)
+      .sort((a, b) => a - b)
+    
+    if (readDays.length === 0) return 0
+
+    let currentStreak = 1
+    let maxStreak = 1
+    
+    for (let i = 1; i < readDays.length; i++) {
+      // Wenn der aktuelle Tag genau 1 Tag nach dem vorherigen ist
+      if (readDays[i] === readDays[i-1] + 1) {
+        currentStreak++
+        maxStreak = Math.max(maxStreak, currentStreak)
+      } else {
+        currentStreak = 1
+      }
+    }
+    
+    // Prüfen, ob der letzte gelesene Tag "heute" oder "gestern" war, sonst ist die Serie gerissen
+    const lastRead = readDays[readDays.length - 1]
+    const todayDay = rows.find(r => r.date.getDate() === today.getDate() && r.date.getMonth() === today.getMonth())?.day
+    
+    if (todayDay && lastRead < todayDay - 1) return 0 // Serie gerissen
+    
+    return maxStreak
+  }, [doneDays, rows, today, user])
 
   const getDateForDay = (date: Date) => {
     const locale = lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE'
@@ -180,34 +180,33 @@ function App() {
     de: { 
       tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', 
       exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', 
-      loginHint: 'Melde dich an, um deinen Fortschritt zu speichern.', emailPlaceholder: 'deine@email.de', sendLink: 'Link senden', 
-      sending: 'Sende …', linkSent: 'Link gesendet! Prüfe dein Postfach.', signedInAs: 'Angemeldet als', signOut: 'Abmelden', 
-      rest: 'Ruhetag (Sonntag)', 
-      hint: 'Gelesen wird von Montag bis Samstag, der Sonntag ist Ruhetag.'
+      rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.',
+      localHint: 'Dein Fortschritt wird nur auf diesem Gerät gespeichert. Melde dich an, um ihn zu synchronisieren.',
+      login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort',
+      noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden',
+      loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge'
     },
     fr: { 
       tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', 
       exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", 
-      loginHint: 'Connectez-vous pour enregistrer votre progression.', emailPlaceholder: 'votre@email.fr', sendLink: 'Envoyer le lien', 
-      sending: 'Envoi …', linkSent: 'Lien envoyé! Vérifiez votre boîte mail.', signedInAs: 'Connecté en tant que', signOut: 'Se déconnecter', 
-      rest: 'Jour de repos (dimanche)',
-      hint: 'On lit du lundi au samedi, le dimanche est un jour de repos.'
+      rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.',
+      localHint: 'Votre progression est enregistrée uniquement sur cet appareil. Connectez-vous pour la synchroniser.',
+      login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe',
+      noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion',
+      loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite'
     },
     en: { 
       tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', 
       exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', 
-      loginHint: 'Sign in to save your progress.', emailPlaceholder: 'your@email.com', sendLink: 'Send link', 
-      sending: 'Sending …', linkSent: 'Link sent! Check your inbox.', signedInAs: 'Signed in as', signOut: 'Sign out', 
-      rest: 'Rest day (Sunday)',
-      hint: 'Read from Monday to Saturday, Sunday is a rest day.'
+      rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.',
+      localHint: 'Your progress is saved only on this device. Sign in to sync it.',
+      login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password',
+      noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out',
+      loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row'
     }
   }
 
   const t = translations[lang]
-
-  // Fortschrittsbalken berechnen
-  const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
-  const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
 
   const handleExport = async (type: 'pdf' | 'excel') => {
     setExporting(type)
@@ -227,11 +226,7 @@ function App() {
         }
       })
 
-      if (exportRows.length === 0) {
-        alert("Keine Daten für diesen Monat gefunden.")
-        setExporting(null)
-        return
-      }
+      if (exportRows.length === 0) { alert("Keine Daten."); return }
 
       const options = {
         title: `${t.title} – ${monthName} ${year}`,
@@ -243,7 +238,6 @@ function App() {
       if (type === 'pdf') await exportMonthPdf(options)
       else await exportMonthExcel(options)
     } catch (e) {
-      console.error(e)
       alert(t.exportError)
     } finally {
       setExporting(null)
@@ -274,42 +268,46 @@ function App() {
       <p style={{ margin: '0 0 10px 0', color: '#555', fontSize: '14px' }}>{t.hint}</p>
 
       {/* Login Bereich */}
-      <div style={{ margin: '10px 0', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px', border: '1px solid #cce5ff', fontSize: '14px' }}>
-        {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span>{t.signedInAs} <strong>{user.email}</strong></span>
-            <button onClick={handleLogout} style={{ padding: '4px 8px', cursor: 'pointer' }}>{t.signOut}</button>
-          </div>
-        ) : loginState === 'sent' ? (
-          <span style={{ color: 'green', fontWeight: 'bold' }}>{t.linkSent}</span>
-        ) : (
-          <form onSubmit={handleLogin} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span>{t.loginHint}</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.emailPlaceholder} style={{ padding: '5px', fontSize: '14px', borderRadius: '4px', border: '1px solid #ccc' }} />
-            <button type="submit" disabled={loginState === 'sending'} style={{ padding: '5px 10px', cursor: 'pointer' }}>
-              {loginState === 'sending' ? t.sending : t.sendLink}
-            </button>
-            {loginState === 'error' && <span style={{ color: 'red' }}>{loginError}</span>}
-          </form>
-        )}
-      </div>
+      {ENABLE_LOGIN && (
+        <div style={{ margin: '10px 0', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px', border: '1px solid #cce5ff', fontSize: '14px' }}>
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span>{t.loggedIn} <strong>{user.email}</strong></span>
+              <button onClick={signOut} style={{ padding: '4px 8px', cursor: 'pointer' }}>{t.logout}</button>
+            </div>
+          ) : (
+            <div>
+              <p style={{ margin: '0 0 8px 0', color: '#666' }}>{t.localHint}</p>
+              <form onSubmit={handleAuth} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} style={{ padding: '5px', fontSize: '14px', borderRadius: '4px', border: '1px solid #ccc' }} />
+                <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} style={{ padding: '5px', fontSize: '14px', borderRadius: '4px', border: '1px solid #ccc' }} />
+                <button type="submit" style={{ padding: '5px 10px', cursor: 'pointer', fontWeight: 'bold' }}>
+                  {isRegistering ? t.register : t.login}
+                </button>
+                <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '5px 10px', cursor: 'pointer', background: 'none', border: 'none', color: '#0066cc', textDecoration: 'underline' }}>
+                  {isRegistering ? t.hasAccount : t.noAccount}
+                </button>
+              </form>
+              {authError && <p style={{ color: 'red', margin: '5px 0 0 0' }}>{authError}</p>}
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* Fortschritt */}
+      {/* Fortschritt & Streak */}
       <div style={{ margin: '10px 0' }}>
         <div style={{ fontSize: '14px', marginBottom: '4px' }}>
-          <strong>{lang === 'de' ? 'Fortschritt' : lang === 'fr' ? 'Progression' : 'Progress'}:</strong> {doneCount} / {readingDaysInYear} ({percent} %)
+          <strong>Fortschritt:</strong> {doneCount} / {readingDaysInYear} ({percent} %)
         </div>
         <div style={{ height: '8px', backgroundColor: '#e0e0e0', borderRadius: '4px', overflow: 'hidden' }}>
           <div style={{ width: `${percent}%`, height: '100%', backgroundColor: '#4caf50', transition: 'width 0.3s' }} />
         </div>
-      </div>
-
-              {/* NEU: Streak-Anzeige */}
-        {user && (
+        {streak > 0 && (
           <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#e65100', marginTop: '8px' }}>
-            🔥 {lang === 'de' ? 'Aktuelle Serie' : lang === 'fr' ? 'Série actuelle' : 'Current streak'}: {streak} {streak === 1 ? (lang === 'de' ? 'Tag' : lang === 'fr' ? 'jour' : 'day') : (lang === 'de' ? 'Tage' : lang === 'fr' ? 'jours' : 'days')} {lang === 'de' ? 'in Folge' : lang === 'fr' ? "d'affilée" : 'in a row'}
+            🔥 {t.streak}: {streak} {t.days}
           </div>
         )}
+      </div>
 
       {/* Export-Bereich */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '15px', padding: '10px', backgroundColor: '#f9f9f9', borderRadius: '6px', border: '1px solid #eee' }}>
@@ -382,18 +380,11 @@ function App() {
         </table>
       </div>
 
-      {/* Footer / Copyright */}
+      {/* Footer */}
       <div style={{ marginTop: '30px', paddingTop: '15px', borderTop: '1px solid #ccc', textAlign: 'center', color: '#666', fontSize: '14px' }}>
-        © {currentRealYear}{' '}
-        <a
-          href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: '#0A66C2', textDecoration: 'none', cursor: 'pointer' }}
-        >
-          MMpoka
-        </a>
+        © {currentRealYear} <a href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/" target="_blank" rel="noopener noreferrer" style={{ color: '#0A66C2', textDecoration: 'none' }}>MMpoka</a>
       </div>
+
     </div>
   )
 }
