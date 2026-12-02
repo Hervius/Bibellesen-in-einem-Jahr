@@ -267,6 +267,10 @@ function App() {
 
       <p style={{ margin: '0 0 10px 0', color: '#555', fontSize: '14px' }}>{t.hint}</p>
 
+      <div style={{ fontSize: '16px', fontWeight: 'bold', color: streak > 0 ? '#e65100' : '#888', marginTop: '8px' }}>
+        🔥 {t.streak}: {streak} {t.days}
+      </div>
+
       {/* Login Bereich */}
       {ENABLE_LOGIN && (
         <div style={{ margin: '10px 0', padding: '10px', backgroundColor: '#f0f8ff', borderRadius: '6px', border: '1px solid #cce5ff', fontSize: '14px' }}>
