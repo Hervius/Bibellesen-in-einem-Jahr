@@ -131,33 +131,50 @@ function App() {
   const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
   const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
 
-  // --- Streak Berechnung (Lokal) ---
+  // --- Streak Berechnung (Echtzeit-Serie) ---
   const streak = useMemo(() => {
     if (doneDays.size === 0) return 0
-    
-    // Alle gelesenen Tage sortieren, die keine Sonntage sind
-    const readDays = [...doneDays]
-      .filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday)
-      .sort((a, b) => a - b)
-    
-    if (readDays.length === 0) return 0
 
-    let currentStreak = 1
-    let maxStreak = 1
+    // Wir suchen den heutigen Tag im aktuellen Jahr
+    const todayIndex = rows.findIndex(r => r.date.getDate() === today.getDate() && r.date.getMonth() === today.getMonth())
     
-    for (let i = 1; i < readDays.length; i++) {
-      // Prüfen, ob der aktuelle Tag direkt nach dem vorherigen kommt
-      // (Da Sonntage nicht in readDays sind, zählt Tag 5 nach Tag 3 als "in Folge")
-      if (readDays[i] === readDays[i-1] + 1) {
+    // Wenn wir in einem vergangenen oder zukünftigen Jahr sind, 
+    // nehmen wir den letzten Tag des Jahres als Referenz (oder 0)
+    let checkIndex = todayIndex
+    if (isCurrentYear && todayIndex === -1) return 0 // Sollte nicht passieren
+    if (!isCurrentYear) {
+       // Wenn wir ein anderes Jahr anschauen, berechnen wir die Serie bis zum Ende des Jahres
+       checkIndex = rows.length - 1
+    }
+
+    let currentStreak = 0
+    let checking = true
+
+    // Wir gehen rückwärts vom heutigen Tag (oder Jahresende) bis zum Jahresanfang
+    for (let i = checkIndex; i >= 0 && checking; i--) {
+      const row = rows[i]
+      
+      // Sonntage ignorieren wir komplett (sie unterbrechen die Serie nicht)
+      if (row.isSunday) continue 
+
+      // Wenn der Tag gelesen wurde, zählen wir die Serie hoch
+      if (doneDays.has(row.day)) {
         currentStreak++
-        maxStreak = Math.max(maxStreak, currentStreak)
       } else {
-        currentStreak = 1
+        // Wenn der Tag NICHT gelesen wurde, prüfen wir eine Ausnahme:
+        // Wenn es HEUTE ist und noch nicht gelesen wurde, ist die Serie nicht gerissen, 
+        // sie zählt einfach bis gestern weiter.
+        if (i === todayIndex) {
+          continue // Heute noch nicht gelesen, aber Serie bleibt bestehen
+        } else {
+          // Ein vergangener Tag wurde nicht gelesen -> Serie reißt!
+          checking = false 
+        }
       }
     }
-    
-    return maxStreak
-  }, [doneDays, rows])
+
+    return currentStreak
+  }, [doneDays, rows, today, isCurrentYear])
 
   const getDateForDay = (date: Date) => {
     const locale = lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE'
