@@ -3,20 +3,23 @@ import readingPlan from './data/readingPlan.json'
 import { exportMonthPdf, exportMonthExcel, type ExportRow } from './lib/exportMonth'
 import { useAuth } from './lib/useAuth'
 import { supabase } from './lib/supabase'
+import { AvatarUpload } from './components/AvatarUpload'
+import { Dashboard } from './components/Dashboard'
+import { BibleAudioPlayer, BOOKS } from './components/BibleAudioPlayer'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
 
-const ENABLE_LOGIN = true 
+const ENABLE_LOGIN = true
 
 function App() {
   const [lang, setLang] = useState<Lang>('de')
-  
+
   const currentRealYear = new Date().getFullYear()
   const START_YEAR = 2026
   const YEARS_SHOWN = 8
   const [year, setYear] = useState(Math.min(Math.max(currentRealYear, START_YEAR), START_YEAR + YEARS_SHOWN - 1))
-  
+
   const [exportMonth, setExportMonth] = useState(new Date().getMonth())
   const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null)
 
@@ -26,15 +29,16 @@ function App() {
   const [isRegistering, setIsRegistering] = useState(false)
   const [authError, setAuthError] = useState('')
 
-  // Der Fortschritt wird NUR noch aus der Datenbank geladen
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
-  
-  const [devotion, setDevotion] = useState<{verse: string, thought: string} | null>(null)
+  const [devotion, setDevotion] = useState<{ verse: string, thought: string } | null>(null)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
-  // 1. Fortschritt aus Supabase laden (nur wenn angemeldet)
+  const [audioBook, setAudioBook] = useState('GEN')
+  const [audioChapter, setAudioChapter] = useState(1)
+
   useEffect(() => {
     if (!user) {
-      setDoneDays(new Set()) // Wenn abgemeldet, alles auf leer setzen
+      setDoneDays(new Set())
       return
     }
     const fetchProgress = async () => {
@@ -46,18 +50,27 @@ function App() {
     fetchProgress()
   }, [user, year])
 
-  // 2. Häkchen setzen (Nur wenn angemeldet)
-  const toggleDay = async (day: number) => {
-    if (!user) return // Harte Sperre
+  useEffect(() => {
+    if (!user) {
+      setAvatarUrl(null)
+      return
+    }
+    supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => setAvatarUrl(data?.avatar_url ?? null))
+  }, [user])
 
+  const toggleDay = async (day: number) => {
+    if (!user) return
     const newDone = new Set(doneDays)
     const isDone = newDone.has(day)
     if (isDone) newDone.delete(day)
     else newDone.add(day)
-    
     setDoneDays(newDone)
 
-    // In Supabase speichern
     if (isDone) {
       await supabase.from('reading_progress').delete().match({ user_id: user.id, year, day })
     } else {
@@ -80,12 +93,12 @@ function App() {
 
   const today = new Date()
   const isCurrentYear = today.getFullYear() === year
-  
+
   const rows = useMemo(() => {
     const tempRows = []
     const daysInYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0) ? 366 : 365
     const readingDates: Date[] = []
-    
+
     for (let d = 1; d <= daysInYear; d++) {
       const date = new Date(year, 0, d)
       if (date.getDay() !== 0) readingDates.push(date)
@@ -98,7 +111,7 @@ function App() {
       const date = new Date(year, 0, d)
       const isSunday = date.getDay() === 0
       let planEntry = null
-      
+
       if (!isSunday) {
         const readingDayIndex = readingDates.findIndex(rd => rd.getTime() === date.getTime())
         const planIndex = Math.floor((readingDayIndex / totalReadingDays) * totalPlanEntries)
@@ -113,7 +126,7 @@ function App() {
     const start = new Date(year, 0, 0)
     const diff = new Date().getTime() - start.getTime()
     const currentDay = Math.floor(diff / (1000 * 60 * 60 * 24))
-    
+
     if (isCurrentYear && currentDay > 0 && currentDay <= 366) {
       supabase.from('daily_devotions').select('verse, thought').eq('day', currentDay).single()
         .then(({ data }) => { if (data) setDevotion(data) })
@@ -135,9 +148,9 @@ function App() {
     let checking = true
     for (let i = lastReadIndex; i >= 0 && checking; i--) {
       const row = rows[i]
-      if (row.isSunday) continue 
+      if (row.isSunday) continue
       if (doneDays.has(row.day)) currentStreak++
-      else checking = false 
+      else checking = false
     }
     return currentStreak
   }, [doneDays, rows])
@@ -155,12 +168,18 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', profileTitle: 'Profile & Avatar', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter' }
   }
 
   const t = translations[lang]
+
+  // Hilfsfunktion: Buchname je nach Struktur von BOOKS (String oder Objekt)
+  const getBookName = (b: { id: string; name: string | { de: string; fr: string; en: string } }) => {
+    if (typeof b.name === 'string') return b.name
+    return b.name[lang] ?? b.name.en
+  }
 
   const handleExport = async (type: 'pdf' | 'excel') => {
     setExporting(type)
@@ -196,7 +215,7 @@ function App() {
 
   return (
     <div className="app-container">
-      
+
       <header className="header">
         <h1>{t.title} {year}</h1>
         <div className="controls">
@@ -239,6 +258,20 @@ function App() {
         </div>
       )}
 
+      {user && (
+        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <AvatarUpload
+            userId={user.id}
+            currentAvatarUrl={avatarUrl}
+            onUploadComplete={(path) => setAvatarUrl(path)}
+          />
+          <div>
+            <strong>{t.profileTitle}</strong>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{user.email}</div>
+          </div>
+        </div>
+      )}
+
       {devotion && (
         <div className="card devotion-box">
           <h3>{t.devotionTitle}</h3>
@@ -247,7 +280,6 @@ function App() {
         </div>
       )}
 
-      {/* Hinweis, wenn nicht angemeldet */}
       {!user && (
         <div style={{ backgroundColor: '#fef9c3', color: '#854d0e', padding: '12px', borderRadius: '8px', marginBottom: '15px', textAlign: 'center', fontWeight: 'bold' }}>
           ⚠️ {t.loginToTrack}
@@ -265,6 +297,47 @@ function App() {
         <div className="streak-badge">
           🔥 {t.streak}: {streak} {t.days}
         </div>
+      </div>
+
+      {user && (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>{t.dashboardTitle}</h3>
+          <Dashboard year={year} totalDays={readingDaysInYear} />
+        </div>
+      )}
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
+          <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioBook}:</label>
+          <select
+            className="select-input"
+            value={audioBook}
+            onChange={(e) => { setAudioBook(e.target.value); setAudioChapter(1) }}
+          >
+            {BOOKS.map(b => (
+              <option key={b.id} value={b.id}>{getBookName(b)}</option>
+            ))}
+          </select>
+
+          <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioChapter}:</label>
+          <input
+            type="number"
+            className="select-input"
+            min={1}
+            max={150}
+            value={audioChapter}
+            onChange={(e) => setAudioChapter(Math.max(1, Number(e.target.value)))}
+            style={{ width: 80 }}
+          />
+        </div>
+
+        <BibleAudioPlayer
+          lang={lang}
+          bookId={audioBook}
+          chapter={audioChapter}
+        />
       </div>
 
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -294,7 +367,7 @@ function App() {
             {rows.map((row) => {
               const isToday = isCurrentYear && row.date.getDate() === today.getDate() && row.date.getMonth() === today.getMonth()
               const isDone = doneDays.has(row.day)
-              
+
               let rowClass = ''
               if (isToday) rowClass = 'row-today'
               else if (row.isSunday) rowClass = 'row-sunday'
@@ -307,7 +380,7 @@ function App() {
                     {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#f59e0b', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
                   </td>
                   <td data-label={t.datum}>{getDateForDay(row.date)}</td>
-                  
+
                   {row.isSunday ? (
                     <td colSpan={2} data-label={t.ot}>{t.rest}</td>
                   ) : (
@@ -319,13 +392,13 @@ function App() {
 
                   <td data-label={t.done} style={{ textAlign: 'center' }}>
                     {!row.isSunday && (
-                      <input 
-                        type="checkbox" 
+                      <input
+                        type="checkbox"
                         className="checkbox-input"
-                        checked={isDone} 
-                        onChange={() => toggleDay(row.day)} 
-                        disabled={!user} 
-                        style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }} 
+                        checked={isDone}
+                        onChange={() => toggleDay(row.day)}
+                        disabled={!user}
+                        style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }}
                       />
                     )}
                   </td>

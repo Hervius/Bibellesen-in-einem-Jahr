@@ -11,11 +11,13 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "@youversion/platform-core": "^3.4.0",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-h5-audio-player": "^3.10.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
