@@ -3,7 +3,7 @@ import AudioPlayer from 'react-h5-audio-player'
 import 'react-h5-audio-player/lib/styles.css'
 import { ApiClient, AudioBiblesClient } from '@youversion/platform-core'
 
-const apiClient = new ApiClient({ appKey: 'zrMyWHrKGsuGGi3riabPGuKH5GcxkGerSdpicOTDrW768Nje' })
+const apiClient = new ApiClient({ appKey: import.meta.env.VITE_YOUVERSION_APP_KEY })
 const audioClient = new AudioBiblesClient(apiClient)
 
 // Gewünschte Versionen pro Sprache (stable_id aus Katalogabfrage)
