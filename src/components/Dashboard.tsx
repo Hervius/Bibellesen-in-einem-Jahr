@@ -11,9 +11,10 @@ interface DashboardUser {
 interface DashboardProps {
   year?: number
   totalDays?: number
+  currentUserId?: string | null
 }
 
-export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
+export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: DashboardProps) {
   const [users, setUsers] = useState<DashboardUser[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -66,23 +67,54 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
     fetchDashboard()
   }, [year])
 
-  if (loading) return <div style={{ padding: 24 }}>Dashboard wird geladen...</div>
-  if (error) return <div style={{ padding: 24, color: 'red' }}>Fehler: {error}</div>
-  if (users.length === 0) {
-    return <div style={{ padding: 24 }}>Noch keine öffentlichen Fortschrittsdaten.</div>
+  if (loading) return <div style={{ padding: 12 }}>Lade …</div>
+  if (error) return <div style={{ padding: 12, color: 'red' }}>Fehler: {error}</div>
+  if (users.length === 0) return <div style={{ padding: 12 }}>Noch keine öffentlichen Fortschritte.</div>
+
+  const total = users.length
+  const myIndex = currentUserId ? users.findIndex(u => u.userId === currentUserId) : -1
+  const myRank = myIndex >= 0 ? myIndex + 1 : null
+
+  // Sichtbare Zeilen bestimmen
+  let visible: { user: DashboardUser; rank: number }[] = []
+  if (total <= 10) {
+    visible = users.map((u, i) => ({ user: u, rank: i + 1 }))
+  } else {
+    // Top 3 + "…" + eigener Rang + Vorgänger (oder Nachfolger)
+    const top3 = users.slice(0, 3).map((u, i) => ({ user: u, rank: i + 1 }))
+    visible = [...top3]
+
+    if (myRank !== null && myRank > 3) {
+      const prevRank = myRank - 1
+      if (prevRank > 3) {
+        visible.push({ user: users[prevRank - 1], rank: prevRank })
+      }
+      visible.push({ user: users[myRank - 1], rank: myRank })
+    } else if (myRank === null) {
+      // Nicht in Liste – zeige Platz 4
+      if (total >= 4) visible.push({ user: users[3], rank: 4 })
+    }
   }
 
+  const showEllipsisAfterTop3 = total > 10 && visible[3] && visible[3].rank > 4
+
   return (
-    <div style={{ padding: 24, maxWidth: 800, margin: '0 auto' }}>
-      <h2 style={{ marginBottom: 16 }}>Fortschritt – {year}</h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {users.map((user, index) => (
-          <DashboardRow
-            key={user.userId}
-            user={user}
-            totalDays={totalDays}
-            rank={index + 1}
-          />
+    <div style={{ padding: 8 }}>
+      <h4 style={{ margin: '0 0 8px 0', fontSize: 14 }}>Fortschritt – {year}</h4>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {visible.map((entry, idx) => (
+          <>
+            {showEllipsisAfterTop3 && idx === 3 && (
+              <div key="ellipsis" style={{ textAlign: 'center', color: '#999', fontSize: 12 }}>…</div>
+            )}
+            <DashboardRow
+              key={entry.user.userId}
+              user={entry.user}
+              totalDays={totalDays}
+              rank={entry.rank}
+              highlight={entry.user.userId === currentUserId}
+            />
+          </>
         ))}
       </div>
     </div>
@@ -93,10 +125,12 @@ function DashboardRow({
   user,
   totalDays,
   rank,
+  highlight,
 }: {
   user: DashboardUser
   totalDays: number
   rank: number
+  highlight: boolean
 }) {
   const [avatarSrc, setAvatarSrc] = useState<string | null>(null)
   const pct = Math.min(100, (user.completedDays / totalDays) * 100)
@@ -106,73 +140,40 @@ function DashboardRow({
     supabase.storage
       .from('avatars')
       .createSignedUrl(user.avatarUrl, 3600)
-      .then(({ data }) => {
-        if (data?.signedUrl) setAvatarSrc(data.signedUrl)
-      })
+      .then(({ data }) => { if (data?.signedUrl) setAvatarSrc(data.signedUrl) })
   }, [user.avatarUrl])
 
   const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`
-  const displayName = user.nickname || `${user.userId.slice(0, 8)}…`
+  const displayName = user.nickname || `${user.userId.slice(0, 6)}…`
 
   return (
     <div
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 12,
-        padding: 12,
-        background: rank <= 3 ? '#fffbea' : '#f9f9f9',
-        borderRadius: 8,
-        border: rank === 1 ? '2px solid #f5c518' : 'none',
+        gap: 8,
+        padding: 6,
+        background: highlight ? '#e8f5e9' : rank <= 3 ? '#fffbea' : '#fafafa',
+        borderRadius: 6,
+        border: highlight ? '2px solid #4caf50' : rank === 1 ? '1px solid #f5c518' : 'none',
+        fontSize: 13,
       }}
     >
-      <div style={{ width: 36, textAlign: 'center', fontSize: 18, fontWeight: 700 }}>
-        {medal}
-      </div>
-
+      <div style={{ width: 26, textAlign: 'center', fontWeight: 700 }}>{medal}</div>
       {avatarSrc ? (
-        <img
-          src={avatarSrc}
-          alt="Avatar"
-          style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }}
-        />
+        <img src={avatarSrc} alt="" style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }} />
       ) : (
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: '50%',
-            background: '#ddd',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 12,
-            color: '#888',
-          }}
-        >
-          ?
-        </div>
+        <div style={{ width: 30, height: 30, borderRadius: '50%', background: '#ddd', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#888' }}>?</div>
       )}
-
-      <div style={{ flex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-          <span style={{ fontSize: 14, fontWeight: rank <= 3 ? 600 : 400 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontWeight: highlight ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {displayName}
           </span>
-          <span style={{ fontSize: 14, fontWeight: 600 }}>
-            {user.completedDays} / {totalDays} Tage
-          </span>
+          <span style={{ fontWeight: 600 }}>{user.completedDays}/{totalDays}</span>
         </div>
-        <div style={{ height: 8, background: '#e0e0e0', borderRadius: 4, overflow: 'hidden' }}>
-          <div
-            style={{
-              width: `${pct}%`,
-              height: '100%',
-              background: rank === 1 ? '#f5c518' : '#2196f3',
-              borderRadius: 4,
-              transition: 'width 0.3s ease',
-            }}
-          />
+        <div style={{ height: 5, background: '#e0e0e0', borderRadius: 3, overflow: 'hidden', marginTop: 2 }}>
+          <div style={{ width: `${pct}%`, height: '100%', background: highlight ? '#4caf50' : '#2196f3' }} />
         </div>
       </div>
     </div>

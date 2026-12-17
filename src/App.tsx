@@ -7,6 +7,7 @@ import { Dashboard } from './components/Dashboard'
 import { BibleAudioPlayer, BOOKS } from './components/BibleAudioPlayer'
 import { MonthOverview } from './components/MonthOverview'
 import { ProfileEditor } from './components/ProfileEditor'
+import { WordOfDay } from './components/WordOfDay'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -37,8 +38,6 @@ function App() {
   const [audioChapter, setAudioChapter] = useState(1)
 
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
-
-  // NEU: Dashboard nach Profil-Update neu laden
   const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -68,6 +67,7 @@ function App() {
     } else {
       await supabase.from('reading_progress').insert({ user_id: user.id, year, day })
     }
+    setDashboardRefreshKey(k => k + 1)
   }
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -252,7 +252,6 @@ function App() {
         </div>
       )}
 
-      {/* NEU: Profil-Editor mit Ansicht/Bearbeiten-Modus */}
       {user && (
         <ProfileEditor
           userId={user.id}
@@ -288,45 +287,61 @@ function App() {
         </div>
       </div>
 
-      {user && (
+      {/* NEU: 2-Spalten-Layout – Audio-Bibel links, Dashboard + Wort des Tages rechts */}
+      <div
+        className="top-grid"
+        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 16 }}
+      >
+        {/* Links: Audio-Bibel */}
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>{t.dashboardTitle}</h3>
-          <Dashboard key={dashboardRefreshKey} year={year} totalDays={readingDaysInYear} />
-        </div>
-      )}
+          <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioBook}:</label>
+            <select
+              className="select-input"
+              value={audioBook}
+              onChange={(e) => { setAudioBook(e.target.value); setAudioChapter(1) }}
+            >
+              {BOOKS.map(b => (
+                <option key={b.id} value={b.id}>{getBookName(b)}</option>
+              ))}
+            </select>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
-          <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioBook}:</label>
-          <select
-            className="select-input"
-            value={audioBook}
-            onChange={(e) => { setAudioBook(e.target.value); setAudioChapter(1) }}
-          >
-            {BOOKS.map(b => (
-              <option key={b.id} value={b.id}>{getBookName(b)}</option>
-            ))}
-          </select>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioChapter}:</label>
+            <input
+              type="number"
+              className="select-input"
+              min={1}
+              max={150}
+              value={audioChapter}
+              onChange={(e) => setAudioChapter(Math.max(1, Number(e.target.value)))}
+              style={{ width: 80 }}
+            />
+          </div>
 
-          <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioChapter}:</label>
-          <input
-            type="number"
-            className="select-input"
-            min={1}
-            max={150}
-            value={audioChapter}
-            onChange={(e) => setAudioChapter(Math.max(1, Number(e.target.value)))}
-            style={{ width: 80 }}
+          <BibleAudioPlayer
+            lang={lang}
+            bookId={audioBook}
+            chapter={audioChapter}
           />
         </div>
 
-        <BibleAudioPlayer
-          lang={lang}
-          bookId={audioBook}
-          chapter={audioChapter}
-        />
+        {/* Rechts: Dashboard + Wort des Tages */}
+        <div className="card">
+          {user && (
+            <>
+              <Dashboard
+                key={dashboardRefreshKey}
+                year={year}
+                totalDays={readingDaysInYear}
+                currentUserId={user.id}
+              />
+              <hr style={{ margin: '12px 0', border: 'none', borderTop: '1px solid #eee' }} />
+            </>
+          )}
+          <WordOfDay year={year} lang={lang} />
+        </div>
       </div>
 
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>

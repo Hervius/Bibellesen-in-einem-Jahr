@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import AudioPlayer from 'react-h5-audio-player'
 import 'react-h5-audio-player/lib/styles.css'
 import { ApiClient, AudioBiblesClient } from '@youversion/platform-core'
@@ -88,10 +88,14 @@ interface Props {
   chapter: number
 }
 
+const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
 export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [rate, setRate] = useState(1)
+  const audioRef = useRef<AudioPlayer>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -107,7 +111,6 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
           page_size: 20,
         })
 
-        // Gezielt nach stable_id filtern
         const targetId = TARGET_STABLE_IDS[lang]
         const recording = page?.data?.find((r: any) => r.stable_id === targetId)
 
@@ -145,12 +148,46 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
     return () => { cancelled = true }
   }, [lang, bookId, chapter])
 
+  // Geschwindigkeit nach Neuladen der Quelle setzen
+  useEffect(() => {
+    const audio = audioRef.current?.audio.current
+    if (audio) audio.playbackRate = rate
+  }, [audioUrl, rate])
+
+  const handleSpeed = (r: number) => {
+    setRate(r)
+    const audio = audioRef.current?.audio.current
+    if (audio) audio.playbackRate = r
+  }
+
   return (
     <div>
+      {/* Geschwindigkeitsregler */}
+      <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
+        {SPEEDS.map(r => (
+          <button
+            key={r}
+            onClick={() => handleSpeed(r)}
+            style={{
+              fontSize: 11,
+              padding: '2px 8px',
+              cursor: 'pointer',
+              borderRadius: 4,
+              border: '1px solid #ddd',
+              background: rate === r ? 'var(--primary)' : '#f5f5f5',
+              color: rate === r ? 'white' : 'inherit',
+            }}
+          >
+            {r}×
+          </button>
+        ))}
+      </div>
+
       {loading && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Lade Audio …</div>}
       {error && <div style={{ fontSize: 12, color: '#c00' }}>{error}</div>}
       {audioUrl && (
         <AudioPlayer
+          ref={audioRef}
           src={audioUrl}
           autoPlayAfterSrcChange={false}
           showJumpControls={false}
