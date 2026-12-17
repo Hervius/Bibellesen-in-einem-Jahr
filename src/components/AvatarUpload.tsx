@@ -41,7 +41,7 @@ export function AvatarUpload({
     setUploading(true)
 
     const fileExt = file.name.split('.').pop()
-    // WICHTIG: Pfad muss mit userId beginnen (RLS erfordert das)
+    // Pfad MUSS mit userId beginnen – RLS-Policy erfordert das
     const filePath = `${userId}/avatar.${fileExt}`
 
     const { error: uploadError } = await supabase.storage
@@ -49,23 +49,27 @@ export function AvatarUpload({
       .upload(filePath, file, { upsert: true })
 
     if (uploadError) {
+      console.error('Upload error:', uploadError)
       alert('Upload fehlgeschlagen: ' + uploadError.message)
       setUploading(false)
       return
     }
 
-    // In profiles speichern
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({ avatar_url: filePath, updated_at: new Date().toISOString() })
-      .eq('id', userId)
+    // NEU: Avatar über RPC speichern (umgeht RLS zuverlässig)
+    const { error: rpcError } = await supabase.rpc('update_my_profile', {
+      new_avatar_url: filePath,
+      new_nickname: null,       // Nickname bleibt unverändert
+      new_visibility: null,     // Sichtbarkeit bleibt unverändert
+    })
 
-    if (updateError) {
-      alert('Profil-Update fehlgeschlagen: ' + updateError.message)
+    if (rpcError) {
+      console.error('RPC error:', rpcError)
+      alert('Profil-Update fehlgeschlagen: ' + rpcError.message)
       setUploading(false)
       return
     }
 
+    // Vorschau aktualisieren
     const { data: signed } = await supabase.storage
       .from('avatars')
       .createSignedUrl(filePath, 3600)
