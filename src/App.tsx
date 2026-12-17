@@ -217,7 +217,10 @@ function App() {
     <div className="app-container">
 
       <header className="header">
-        <h1>{t.title} {year}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <img src="/favicon.png" alt="Logo" style={{ height: '40px', width: 'auto' }} />
+          <h1>{t.title} {year}</h1>
+        </div>
         <div className="controls">
           <select className="select-input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
             {Array.from({ length: YEARS_SHOWN }, (_, i) => START_YEAR + i).map(y => <option key={y} value={y}>{y}</option>)}
