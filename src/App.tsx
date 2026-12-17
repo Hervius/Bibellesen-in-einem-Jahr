@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase'
 import { AvatarUpload } from './components/AvatarUpload'
 import { Dashboard } from './components/Dashboard'
 import { BibleAudioPlayer, BOOKS } from './components/BibleAudioPlayer'
+import { MonthOverview } from './components/MonthOverview'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -32,12 +33,13 @@ function App() {
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
   const [devotion, setDevotion] = useState<{ verse: string, thought: string } | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
-
-  // NEU: Sichtbarkeit des Fortschritts
   const [visibility, setVisibility] = useState<'public' | 'private'>('private')
 
   const [audioBook, setAudioBook] = useState('GEN')
   const [audioChapter, setAudioChapter] = useState(1)
+
+  // NEU: ausgewählter Monat (null = Monatsübersicht)
+  const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
 
   useEffect(() => {
     if (!user) {
@@ -53,7 +55,6 @@ function App() {
     fetchProgress()
   }, [user, year])
 
-  // Profil / Avatar / Sichtbarkeit laden
   useEffect(() => {
     if (!user) {
       setAvatarUrl(null)
@@ -71,7 +72,6 @@ function App() {
       })
   }, [user])
 
-  // NEU: Sichtbarkeit umschalten
   const toggleVisibility = async () => {
     if (!user) return
     const newValue = visibility === 'public' ? 'private' : 'public'
@@ -187,9 +187,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', publicToggle: 'Fortschritt öffentlich im Community-Dashboard zeigen' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', publicToggle: 'Afficher ma progression publiquement' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', profileTitle: 'Profile & Avatar', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', publicToggle: 'Show my progress publicly in the community dashboard' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', publicToggle: 'Fortschritt öffentlich im Community-Dashboard zeigen', backToMonths: 'Zurück zur Monatsübersicht' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', publicToggle: 'Afficher ma progression publiquement', backToMonths: 'Retour à la vue mensuelle' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', profileTitle: 'Profile & Avatar', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', publicToggle: 'Show my progress publicly in the community dashboard', backToMonths: 'Back to monthly overview' }
   }
 
   const t = translations[lang]
@@ -240,7 +240,7 @@ function App() {
           <h1>{t.title} {year}</h1>
         </div>
         <div className="controls">
-          <select className="select-input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <select className="select-input" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedMonth(null) }}>
             {Array.from({ length: YEARS_SHOWN }, (_, i) => START_YEAR + i).map(y => <option key={y} value={y}>{y}</option>)}
           </select>
           <div className="lang-buttons">
@@ -382,62 +382,93 @@ function App() {
         </button>
       </div>
 
-      <div className="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th style={{ width: '60px', textAlign: 'center' }}>{t.tag}</th>
-              <th style={{ width: '120px' }}>{t.datum}</th>
-              <th>{t.ot}</th>
-              <th>{t.nt}</th>
-              <th style={{ width: '80px', textAlign: 'center' }}>{t.done}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const isToday = isCurrentYear && row.date.getDate() === today.getDate() && row.date.getMonth() === today.getMonth()
-              const isDone = doneDays.has(row.day)
+      {/* Monatsübersicht oder Tages-Tabelle */}
+      {selectedMonth === null ? (
+        <MonthOverview
+          year={year}
+          rows={rows}
+          doneDays={doneDays}
+          lang={lang}
+          onSelectMonth={(m) => setSelectedMonth(m)}
+        />
+      ) : (
+        <>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 12 }}>
+            <button
+              onClick={() => setSelectedMonth(null)}
+              className="select-input"
+              style={{ cursor: 'pointer' }}
+            >
+              ← {t.backToMonths}
+            </button>
+            <strong style={{ fontSize: 16 }}>
+              {new Date(year, selectedMonth, 1).toLocaleDateString(
+                lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE',
+                { month: 'long', year: 'numeric' }
+              )}
+            </strong>
+          </div>
 
-              let rowClass = ''
-              if (isToday) rowClass = 'row-today'
-              else if (row.isSunday) rowClass = 'row-sunday'
-              else if (isDone) rowClass = 'row-done'
-
-              return (
-                <tr key={row.day} className={rowClass}>
-                  <td data-label={t.tag} style={{ textAlign: 'center' }}>
-                    {row.day}
-                    {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#f59e0b', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
-                  </td>
-                  <td data-label={t.datum}>{getDateForDay(row.date)}</td>
-
-                  {row.isSunday ? (
-                    <td colSpan={2} data-label={t.ot}>{t.rest}</td>
-                  ) : (
-                    <>
-                      <td data-label={t.ot}>{row.ot ? row.ot[lang] : '—'}</td>
-                      <td data-label={t.nt}>{row.nt ? row.nt[lang] : '—'}</td>
-                    </>
-                  )}
-
-                  <td data-label={t.done} style={{ textAlign: 'center' }}>
-                    {!row.isSunday && (
-                      <input
-                        type="checkbox"
-                        className="checkbox-input"
-                        checked={isDone}
-                        onChange={() => toggleDay(row.day)}
-                        disabled={!user}
-                        style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }}
-                      />
-                    )}
-                  </td>
+          <div className="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ width: '60px', textAlign: 'center' }}>{t.tag}</th>
+                  <th style={{ width: '120px' }}>{t.datum}</th>
+                  <th>{t.ot}</th>
+                  <th>{t.nt}</th>
+                  <th style={{ width: '80px', textAlign: 'center' }}>{t.done}</th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {rows
+                  .filter(row => row.date.getMonth() === selectedMonth)
+                  .map((row) => {
+                    const isToday = isCurrentYear && row.date.getDate() === today.getDate() && row.date.getMonth() === today.getMonth()
+                    const isDone = doneDays.has(row.day)
+
+                    let rowClass = ''
+                    if (isToday) rowClass = 'row-today'
+                    else if (row.isSunday) rowClass = 'row-sunday'
+                    else if (isDone) rowClass = 'row-done'
+
+                    return (
+                      <tr key={row.day} className={rowClass}>
+                        <td data-label={t.tag} style={{ textAlign: 'center' }}>
+                          {row.day}
+                          {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#f59e0b', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
+                        </td>
+                        <td data-label={t.datum}>{getDateForDay(row.date)}</td>
+
+                        {row.isSunday ? (
+                          <td colSpan={2} data-label={t.ot}>{t.rest}</td>
+                        ) : (
+                          <>
+                            <td data-label={t.ot}>{row.ot ? row.ot[lang] : '—'}</td>
+                            <td data-label={t.nt}>{row.nt ? row.nt[lang] : '—'}</td>
+                          </>
+                        )}
+
+                        <td data-label={t.done} style={{ textAlign: 'center' }}>
+                          {!row.isSunday && (
+                            <input
+                              type="checkbox"
+                              className="checkbox-input"
+                              checked={isDone}
+                              onChange={() => toggleDay(row.day)}
+                              disabled={!user}
+                              style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }}
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <footer style={{ marginTop: '30px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
         © {currentRealYear} <a href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'none' }}>MMpoka</a>
