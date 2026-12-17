@@ -9,7 +9,7 @@ const audioClient = new AudioBiblesClient(apiClient)
 // Gewünschte Versionen pro Sprache (stable_id aus Katalogabfrage)
 const TARGET_STABLE_IDS: Record<'de' | 'fr' | 'en', string> = {
   de: 'leaonRj0mQKABHcGGGnA1w',      // Hoffnung für Alle
-  fr: 'VhCRfPNdqZgYKcwqYZ-Otg',      // Bible Louis Segond, EPUdF Audio
+  fr: 'VhCRfPNdqZgYKcwqYZ-Otg',      // La Bible du Semeur
   en: 'YJ2Leg1RYmqSrjhD9-i4lQ'       // New International Version™ (Anglicised), Audio Edition
 }
 
@@ -148,7 +148,6 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
     return () => { cancelled = true }
   }, [lang, bookId, chapter])
 
-  // Geschwindigkeit nach Neuladen der Quelle setzen
   useEffect(() => {
     const audio = audioRef.current?.audio.current
     if (audio) audio.playbackRate = rate
@@ -162,7 +161,6 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
 
   return (
     <div>
-      {/* Geschwindigkeitsregler */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
         {SPEEDS.map(r => (
           <button
