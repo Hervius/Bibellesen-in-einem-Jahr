@@ -34,11 +34,11 @@ function App() {
   const [devotion, setDevotion] = useState<{ verse: string, thought: string } | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [visibility, setVisibility] = useState<'public' | 'private'>('private')
+  const [nickname, setNickname] = useState('')
 
   const [audioBook, setAudioBook] = useState('GEN')
   const [audioChapter, setAudioChapter] = useState(1)
 
-  // NEU: ausgewählter Monat (null = Monatsübersicht)
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
 
   useEffect(() => {
@@ -59,16 +59,18 @@ function App() {
     if (!user) {
       setAvatarUrl(null)
       setVisibility('private')
+      setNickname('')
       return
     }
     supabase
       .from('profiles')
-      .select('avatar_url, progress_visibility')
+      .select('avatar_url, progress_visibility, nickname')
       .eq('id', user.id)
       .single()
       .then(({ data }) => {
         setAvatarUrl(data?.avatar_url ?? null)
         setVisibility((data?.progress_visibility as 'public' | 'private') ?? 'private')
+        setNickname(data?.nickname ?? '')
       })
   }, [user])
 
@@ -80,6 +82,21 @@ function App() {
       .from('profiles')
       .update({ progress_visibility: newValue })
       .eq('id', user.id)
+  }
+
+  const saveNickname = async () => {
+    if (!user) return
+    const { error } = await supabase
+      .from('profiles')
+      .update({ nickname: nickname.trim() || null })
+      .eq('id', user.id)
+
+    if (error) {
+      console.error('Nickname update failed:', error)
+      alert('Speichern fehlgeschlagen: ' + error.message)
+    } else {
+      alert('Spitzname gespeichert!')
+    }
   }
 
   const toggleDay = async (day: number) => {
@@ -187,9 +204,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', publicToggle: 'Fortschritt öffentlich im Community-Dashboard zeigen', backToMonths: 'Zurück zur Monatsübersicht' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', publicToggle: 'Afficher ma progression publiquement', backToMonths: 'Retour à la vue mensuelle' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', profileTitle: 'Profile & Avatar', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', publicToggle: 'Show my progress publicly in the community dashboard', backToMonths: 'Back to monthly overview' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', publicToggle: 'Fortschritt öffentlich im Community-Dashboard zeigen', backToMonths: 'Zurück zur Monatsübersicht', nicknameSave: 'Speichern', nicknamePlaceholder: 'Dein Spitzname' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', profileTitle: 'Profil & Avatar', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', publicToggle: 'Afficher ma progression publiquement', backToMonths: 'Retour à la vue mensuelle', nicknameSave: 'Enregistrer', nicknamePlaceholder: 'Ton pseudo' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', profileTitle: 'Profile & Avatar', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', publicToggle: 'Show my progress publicly in the community dashboard', backToMonths: 'Back to monthly overview', nicknameSave: 'Save', nicknamePlaceholder: 'Your nickname' }
   }
 
   const t = translations[lang]
@@ -288,7 +305,27 @@ function App() {
           />
           <div style={{ flex: 1 }}>
             <strong>{t.profileTitle}</strong>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{user.email}</div>
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
+              <input
+                type="text"
+                className="select-input"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                placeholder={t.nicknamePlaceholder}
+                maxLength={30}
+                style={{ width: 200 }}
+              />
+              <button
+                onClick={saveNickname}
+                className="select-input"
+                style={{ cursor: 'pointer' }}
+              >
+                {t.nicknameSave}
+              </button>
+            </div>
+
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>{user.email}</div>
 
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, cursor: 'pointer', fontSize: 14 }}>
               <input
@@ -382,7 +419,6 @@ function App() {
         </button>
       </div>
 
-      {/* Monatsübersicht oder Tages-Tabelle */}
       {selectedMonth === null ? (
         <MonthOverview
           year={year}

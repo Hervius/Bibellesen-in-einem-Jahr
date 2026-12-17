@@ -17,7 +17,6 @@ export function AvatarUpload({
   const [uploading, setUploading] = useState(false)
   const [avatarSrc, setAvatarSrc] = useState<string | null>(null)
 
-  // Avatar-Vorschau laden (privater Bucket → Signed URL erforderlich)
   useEffect(() => {
     if (!currentAvatarUrl) {
       setAvatarSrc(null)
@@ -34,8 +33,6 @@ export function AvatarUpload({
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-
-    // Dateityp prüfen
     if (!file.type.startsWith('image/')) {
       alert('Bitte wähle eine Bilddatei aus.')
       return
@@ -44,7 +41,7 @@ export function AvatarUpload({
     setUploading(true)
 
     const fileExt = file.name.split('.').pop()
-    // Pfad muss mit userId beginnen (RLS erfordert dies)
+    // WICHTIG: Pfad muss mit userId beginnen (RLS erfordert das)
     const filePath = `${userId}/avatar.${fileExt}`
 
     const { error: uploadError } = await supabase.storage
@@ -57,7 +54,7 @@ export function AvatarUpload({
       return
     }
 
-    // Avatar-Pfad in profiles speichern
+    // In profiles speichern
     const { error: updateError } = await supabase
       .from('profiles')
       .update({ avatar_url: filePath, updated_at: new Date().toISOString() })
@@ -69,7 +66,6 @@ export function AvatarUpload({
       return
     }
 
-    // Vorschau aktualisieren
     const { data: signed } = await supabase.storage
       .from('avatars')
       .createSignedUrl(filePath, 3600)

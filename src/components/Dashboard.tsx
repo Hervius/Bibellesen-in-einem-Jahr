@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 
 interface DashboardUser {
   userId: string
+  nickname: string | null
   avatarUrl: string | null
   completedDays: number
 }
@@ -24,7 +25,7 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
 
       const { data: profiles, error: profileError } = await supabase
         .from('profiles')
-        .select('id, avatar_url')
+        .select('id, avatar_url, nickname')
         .eq('progress_visibility', 'public')
 
       if (profileError) {
@@ -50,6 +51,7 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
         if (!countError) {
           results.push({
             userId: profile.id,
+            nickname: profile.nickname ?? null,
             avatarUrl: profile.avatar_url,
             completedDays: count ?? 0,
           })
@@ -109,8 +111,8 @@ function DashboardRow({
       })
   }, [user.avatarUrl])
 
-  // Medaille für Top 3
   const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`
+  const displayName = user.nickname || `${user.userId.slice(0, 8)}…`
 
   return (
     <div
@@ -124,12 +126,10 @@ function DashboardRow({
         border: rank === 1 ? '2px solid #f5c518' : 'none',
       }}
     >
-      {/* Platz */}
       <div style={{ width: 36, textAlign: 'center', fontSize: 18, fontWeight: 700 }}>
         {medal}
       </div>
 
-      {/* Avatar */}
       {avatarSrc ? (
         <img
           src={avatarSrc}
@@ -154,11 +154,10 @@ function DashboardRow({
         </div>
       )}
 
-      {/* Fortschrittsbalken */}
       <div style={{ flex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
           <span style={{ fontSize: 14, fontWeight: rank <= 3 ? 600 : 400 }}>
-            {user.userId.slice(0, 8)}…
+            {displayName}
           </span>
           <span style={{ fontSize: 14, fontWeight: 600 }}>
             {user.completedDays} / {totalDays} Tage
