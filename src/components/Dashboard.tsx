@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 interface DashboardUser {
@@ -75,12 +75,10 @@ export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: Dashb
   const myIndex = currentUserId ? users.findIndex(u => u.userId === currentUserId) : -1
   const myRank = myIndex >= 0 ? myIndex + 1 : null
 
-  // Sichtbare Zeilen bestimmen
   let visible: { user: DashboardUser; rank: number }[] = []
   if (total <= 10) {
     visible = users.map((u, i) => ({ user: u, rank: i + 1 }))
   } else {
-    // Top 3 + "…" + eigener Rang + Vorgänger (oder Nachfolger)
     const top3 = users.slice(0, 3).map((u, i) => ({ user: u, rank: i + 1 }))
     visible = [...top3]
 
@@ -91,7 +89,6 @@ export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: Dashb
       }
       visible.push({ user: users[myRank - 1], rank: myRank })
     } else if (myRank === null) {
-      // Nicht in Liste – zeige Platz 4
       if (total >= 4) visible.push({ user: users[3], rank: 4 })
     }
   }
@@ -103,18 +100,17 @@ export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: Dashb
       <h4 style={{ margin: '0 0 8px 0', fontSize: 14 }}>Fortschritt – {year}</h4>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {visible.map((entry, idx) => (
-          <>
+          <React.Fragment key={`${entry.user.userId}-${entry.rank}`}>
             {showEllipsisAfterTop3 && idx === 3 && (
-              <div key="ellipsis" style={{ textAlign: 'center', color: '#999', fontSize: 12 }}>…</div>
+              <div style={{ textAlign: 'center', color: '#999', fontSize: 12 }}>…</div>
             )}
             <DashboardRow
-              key={entry.user.userId}
               user={entry.user}
               totalDays={totalDays}
               rank={entry.rank}
               highlight={entry.user.userId === currentUserId}
             />
-          </>
+          </React.Fragment>
         ))}
       </div>
     </div>
