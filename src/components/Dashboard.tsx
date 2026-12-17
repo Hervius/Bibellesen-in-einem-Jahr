@@ -22,7 +22,6 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
       setLoading(true)
       setError(null)
 
-      // 1. Alle öffentlichen Profile abrufen
       const { data: profiles, error: profileError } = await supabase
         .from('profiles')
         .select('id, avatar_url')
@@ -40,9 +39,7 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
         return
       }
 
-      // 2. Für jedes Profil die Anzahl der Lesetage zählen
       const results: DashboardUser[] = []
-
       for (const profile of profiles) {
         const { count, error: countError } = await supabase
           .from('reading_progress')
@@ -59,7 +56,6 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
         }
       }
 
-      // Nach Fortschritt absteigend sortieren
       results.sort((a, b) => b.completedDays - a.completedDays)
       setUsers(results)
       setLoading(false)
@@ -77,12 +73,13 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
   return (
     <div style={{ padding: 24, maxWidth: 800, margin: '0 auto' }}>
       <h2 style={{ marginBottom: 16 }}>Fortschritt – {year}</h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {users.map((user) => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {users.map((user, index) => (
           <DashboardRow
             key={user.userId}
             user={user}
             totalDays={totalDays}
+            rank={index + 1}
           />
         ))}
       </div>
@@ -93,9 +90,11 @@ export function Dashboard({ year = 2026, totalDays = 365 }: DashboardProps) {
 function DashboardRow({
   user,
   totalDays,
+  rank,
 }: {
   user: DashboardUser
   totalDays: number
+  rank: number
 }) {
   const [avatarSrc, setAvatarSrc] = useState<string | null>(null)
   const pct = Math.min(100, (user.completedDays / totalDays) * 100)
@@ -110,29 +109,38 @@ function DashboardRow({
       })
   }, [user.avatarUrl])
 
+  // Medaille für Top 3
+  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`
+
   return (
     <div
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 16,
+        gap: 12,
         padding: 12,
-        background: '#f9f9f9',
+        background: rank <= 3 ? '#fffbea' : '#f9f9f9',
         borderRadius: 8,
+        border: rank === 1 ? '2px solid #f5c518' : 'none',
       }}
     >
+      {/* Platz */}
+      <div style={{ width: 36, textAlign: 'center', fontSize: 18, fontWeight: 700 }}>
+        {medal}
+      </div>
+
       {/* Avatar */}
       {avatarSrc ? (
         <img
           src={avatarSrc}
           alt="Avatar"
-          style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }}
+          style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }}
         />
       ) : (
         <div
           style={{
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             borderRadius: '50%',
             background: '#ddd',
             display: 'flex',
@@ -149,26 +157,19 @@ function DashboardRow({
       {/* Fortschrittsbalken */}
       <div style={{ flex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-          <span style={{ fontSize: 14 }}>
+          <span style={{ fontSize: 14, fontWeight: rank <= 3 ? 600 : 400 }}>
             {user.userId.slice(0, 8)}…
           </span>
           <span style={{ fontSize: 14, fontWeight: 600 }}>
             {user.completedDays} / {totalDays} Tage
           </span>
         </div>
-        <div
-          style={{
-            height: 8,
-            background: '#e0e0e0',
-            borderRadius: 4,
-            overflow: 'hidden',
-          }}
-        >
+        <div style={{ height: 8, background: '#e0e0e0', borderRadius: 4, overflow: 'hidden' }}>
           <div
             style={{
               width: `${pct}%`,
               height: '100%',
-              background: pct >= 100 ? '#4caf50' : '#2196f3',
+              background: rank === 1 ? '#f5c518' : '#2196f3',
               borderRadius: 4,
               transition: 'width 0.3s ease',
             }}
