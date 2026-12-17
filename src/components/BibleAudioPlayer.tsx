@@ -9,7 +9,7 @@ const audioClient = new AudioBiblesClient(apiClient)
 // Gewünschte Versionen pro Sprache (stable_id aus Katalogabfrage)
 const TARGET_STABLE_IDS: Record<'de' | 'fr' | 'en', string> = {
   de: 'leaonRj0mQKABHcGGGnA1w',      // Hoffnung für Alle
-  fr: 'FcEWRmtdChx8QCHEzR5zuw',      // Bible Louis Segond, EPUdF Audio
+  fr: 'VhCRfPNdqZgYKcwqYZ-Otg',      // Bible Louis Segond, EPUdF Audio
   en: 'YJ2Leg1RYmqSrjhD9-i4lQ'       // New International Version™ (Anglicised), Audio Edition
 }
 
