@@ -287,7 +287,7 @@ function App() {
         </div>
       </div>
 
-      {/* NEU: 2-Spalten-Layout – Audio-Bibel links, Dashboard + Wort des Tages rechts */}
+      {/* 2-Spalten-Layout (Desktop) / 1 Spalte (Mobile via CSS) */}
       <div
         className="top-grid"
         style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 16 }}

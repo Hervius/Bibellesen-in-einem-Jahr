@@ -1,255 +1,290 @@
 :root {
   --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --bg-color: #f8fafc;
-  --text-main: #1e293b;
-  --text-muted: #64748b;
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --bg: #f3f4f6;
   --card-bg: #ffffff;
-  --border-color: #e2e8f0;
-  --success-bg: #dcfce7;
-  --success-text: #166534;
-  --today-bg: #fef9c3;
-  --today-border: #fde047;
-  --sunday-bg: #f1f5f9;
+  --border: #e5e7eb;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: var(--bg-color);
-  color: var(--text-main);
-  -webkit-font-smoothing: antialiased;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
 }
 
 .app-container {
-  max-width: 900px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 20px;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
 
-/* Header & Navigation */
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
-  gap: 15px;
 }
 
 .header h1 {
   margin: 0;
   font-size: 24px;
-  font-weight: 700;
-  color: var(--text-main);
 }
 
 .controls {
   display: flex;
-  gap: 15px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--border);
+}
+
+.auth-box {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
 }
 
 .select-input {
-  padding: 8px 12px;
-  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background-color: var(--card-bg);
-  color: var(--text-main);
-  cursor: pointer;
-  outline: none;
+  font-size: 14px;
+  background: #fff;
+  color: var(--text);
 }
 
 .lang-buttons {
   display: flex;
-  background-color: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 4px;
 }
 
 .lang-btn {
-  padding: 8px 12px;
-  border: none;
-  background: transparent;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
   cursor: pointer;
-  font-size: 14px;
-  transition: background 0.2s;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .lang-btn.active {
-  background-color: var(--primary);
-  color: white;
-  font-weight: bold;
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
 }
 
-/* Karten-Layout */
-.card {
-  background-color: var(--card-bg);
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  margin-bottom: 20px;
-  border: 1px solid var(--border-color);
-}
-
-/* Auth & Andacht */
-.auth-box {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 14px;
-}
-
-.devotion-box {
-  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
-  border-left: 4px solid var(--primary);
-}
-
-.devotion-box h3 {
-  margin: 0 0 10px 0;
-  font-size: 18px;
-  color: var(--primary);
-}
-
-.devotion-verse {
-  font-weight: bold;
-  font-style: italic;
-  margin-bottom: 5px;
-}
-
-/* Fortschritt */
 .progress-container {
-  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .progress-bar {
-  width: 100%;
-  height: 10px;
-  background-color: var(--border-color);
-  border-radius: 5px;
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 4px;
   overflow: hidden;
-  margin-top: 5px;
 }
 
 .progress-fill {
   height: 100%;
-  background-color: #22c55e;
+  background: #22c55e;
+  border-radius: 4px;
   transition: width 0.3s ease;
 }
 
 .streak-badge {
-  display: inline-block;
-  margin-top: 10px;
-  font-weight: bold;
-  color: #ea580c;
-  font-size: 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f59e0b;
 }
 
-/* Tabelle (Desktop) */
+.devotion-box h3 {
+  margin-top: 0;
+}
+
+.devotion-verse {
+  font-style: italic;
+  font-size: 15px;
+}
+
 .table-responsive {
   overflow-x: auto;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
+  font-size: 14px;
 }
 
 th, td {
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
 }
 
 th {
-  background-color: var(--bg-color);
   font-weight: 600;
   color: var(--text-muted);
   font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
-/* Zeilen-Status */
-.row-done {
-  background-color: var(--success-bg);
-  color: var(--success-text);
-}
 .row-today {
-  background-color: var(--today-bg);
-  border-left: 4px solid var(--today-border);
+  background: #fef3c7;
 }
+
 .row-sunday {
-  background-color: var(--sunday-bg);
+  background: #f9fafb;
   color: var(--text-muted);
   font-style: italic;
 }
 
-/* Checkbox */
-.checkbox-input {
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-  accent-color: #22c55e;
+.row-done {
+  background: #dcfce7;
 }
 
-/* Responsive (Mobil) */
+.checkbox-input {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+/* 2-Spalten-Grid für Audio + Dashboard/Wort des Tages (Desktop) */
+.top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* Profil-Header: Desktop = horizontal */
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Mobile Anpassungen ---------- */
+
 @media (max-width: 768px) {
-  .header {
+  .app-container {
+    padding: 10px;
+  }
+
+  .card {
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .header h1 {
+    font-size: 20px;
+  }
+
+  /* Grid auf 1 Spalte: Audio und Ranking untereinander */
+  .top-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Profil-Karte stapeln */
+  .profile-card {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-start !important;
   }
-  .controls {
+
+  .profile-card > div {
     width: 100%;
-    justify-content: space-between;
   }
-  table, thead, tbody, th, td, tr {
+
+  /* Tabelle kompakter */
+  table {
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 6px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  /* Audio-Player kompakter, damit Zeit und Buttons nicht überlappen */
+  .rhap_container {
+    padding: 6px 8px !important;
+    box-shadow: none !important;
+  }
+
+  .rhap_time {
+    font-size: 11px !important;
+  }
+
+  .rhap_main-controls button {
+    font-size: 26px !important;
+  }
+
+  .rhap_progress-indicator {
+    width: 10px !important;
+    height: 10px !important;
+    top: -3px !important;
+  }
+
+  .rhap_volume-container {
+    display: none !important;
+  }
+}
+
+/* Optional: bei sehr schmalen Screens die Tabelle als Karten */
+@media (max-width: 480px) {
+  .table-responsive table thead {
+    display: none;
+  }
+
+  .table-responsive table,
+  .table-responsive table tbody,
+  .table-responsive table tr,
+  .table-responsive table td {
     display: block;
+    width: 100%;
   }
-  thead tr {
-    position: absolute;
-    top: -9999px;
-    left: -9999px;
-  }
-  tr {
-    border: 1px solid var(--border-color);
+
+  .table-responsive table tr {
+    border: 1px solid var(--border);
     border-radius: 8px;
-    margin-bottom: 10px;
-    padding: 10px;
-    background-color: var(--card-bg);
+    margin-bottom: 8px;
+    padding: 6px;
   }
-  td {
+
+  .table-responsive table td {
     border: none;
-    border-bottom: 1px solid var(--border-color);
-    position: relative;
-    padding-left: 50%;
-    text-align: right;
-    padding: 10px;
+    padding: 4px 6px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
   }
-  td:before {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    width: 45%;
-    padding-right: 10px;
-    white-space: nowrap;
-    text-align: left;
-    font-weight: bold;
-    color: var(--text-muted);
+
+  .table-responsive table td::before {
     content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 12px;
   }
-  td:last-child {
-    border-bottom: 0;
-  }
-  .row-today { border-left: none; border-top: 4px solid var(--today-border); }
 }

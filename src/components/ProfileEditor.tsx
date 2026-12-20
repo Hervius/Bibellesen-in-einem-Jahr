@@ -86,7 +86,7 @@ export function ProfileEditor({ userId, lang, onProfileUpdated }: ProfileEditorP
 
   if (!editing) {
     return (
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+      <div className="card profile-card">
         <AvatarDisplay path={avatarUrl} size={96} />
         <div style={{ flex: 1 }}>
           <strong>{labels.title}</strong>
@@ -107,7 +107,7 @@ export function ProfileEditor({ userId, lang, onProfileUpdated }: ProfileEditorP
   }
 
   return (
-    <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+    <div className="card profile-card">
       <AvatarUpload
         userId={userId}
         currentAvatarUrl={avatarUrl}
