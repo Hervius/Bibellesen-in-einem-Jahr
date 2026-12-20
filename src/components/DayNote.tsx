@@ -10,6 +10,7 @@ interface DayNoteProps {
   onSaved?: () => void
 }
 
+// Daynote
 export function DayNote({ userId, year, day, lang, hasNote, onSaved }: DayNoteProps) {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
