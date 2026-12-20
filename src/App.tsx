@@ -8,6 +8,7 @@ import { BibleAudioPlayer, BOOKS } from './components/BibleAudioPlayer'
 import { MonthOverview } from './components/MonthOverview'
 import { ProfileEditor } from './components/ProfileEditor'
 import { WordOfDay } from './components/WordOfDay'
+import { DayNote } from './components/DayNote'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -32,6 +33,7 @@ function App() {
   const [authError, setAuthError] = useState('')
 
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
+  const [noteDays, setNoteDays] = useState<Set<number>>(new Set())
   const [devotion, setDevotion] = useState<{ verse: string, thought: string } | null>(null)
 
   const [audioBook, setAudioBook] = useState('GEN')
@@ -52,6 +54,22 @@ function App() {
       }
     }
     fetchProgress()
+  }, [user, year])
+
+  // Notizen laden (welche Tage haben bereits eine Notiz)
+  useEffect(() => {
+    if (!user) {
+      setNoteDays(new Set())
+      return
+    }
+    supabase
+      .from('reading_notes')
+      .select('day')
+      .eq('user_id', user.id)
+      .eq('year', year)
+      .then(({ data }) => {
+        if (data) setNoteDays(new Set(data.map((d: any) => d.day)))
+      })
   }, [user, year])
 
   const toggleDay = async (day: number) => {
@@ -160,9 +178,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
   }
 
   const t = translations[lang]
@@ -287,12 +305,10 @@ function App() {
         </div>
       </div>
 
-      {/* 2-Spalten-Layout (Desktop) / 1 Spalte (Mobile via CSS) */}
       <div
         className="top-grid"
         style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 16 }}
       >
-        {/* Links: Audio-Bibel */}
         <div className="card">
           <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
 
@@ -327,7 +343,6 @@ function App() {
           />
         </div>
 
-        {/* Rechts: Dashboard + Wort des Tages */}
         <div className="card">
           {user && (
             <>
@@ -391,6 +406,7 @@ function App() {
                   <th>{t.ot}</th>
                   <th>{t.nt}</th>
                   <th style={{ width: '80px', textAlign: 'center' }}>{t.done}</th>
+                  <th style={{ width: '70px', textAlign: 'center' }}>{t.note}</th>
                 </tr>
               </thead>
               <tbody>
@@ -431,6 +447,19 @@ function App() {
                               onChange={() => toggleDay(row.day)}
                               disabled={!user}
                               style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }}
+                            />
+                          )}
+                        </td>
+
+                        <td data-label={t.note} style={{ textAlign: 'center' }}>
+                          {!row.isSunday && user && (
+                            <DayNote
+                              userId={user.id}
+                              year={year}
+                              day={row.day}
+                              lang={lang}
+                              hasNote={noteDays.has(row.day)}
+                              onSaved={() => setNoteDays(prev => new Set(prev).add(row.day))}
                             />
                           )}
                         </td>
