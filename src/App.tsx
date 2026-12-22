@@ -9,6 +9,7 @@ import { MonthOverview } from './components/MonthOverview'
 import { ProfileEditor } from './components/ProfileEditor'
 import { WordOfDay } from './components/WordOfDay'
 import { DayNote } from './components/DayNote'
+import { UpdatePassword } from './components/UpdatePassword'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -31,6 +32,7 @@ function App() {
   const [password, setPassword] = useState('')
   const [isRegistering, setIsRegistering] = useState(false)
   const [authError, setAuthError] = useState('')
+  const [showForgotPassword, setShowForgotPassword] = useState(false)
 
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
   const [noteDays, setNoteDays] = useState<Set<number>>(new Set())
@@ -56,7 +58,6 @@ function App() {
     fetchProgress()
   }, [user, year])
 
-  // Notizen laden (welche Tage haben bereits eine Notiz)
   useEffect(() => {
     if (!user) {
       setNoteDays(new Set())
@@ -98,6 +99,19 @@ function App() {
     } else {
       const { error } = await signIn(email, password)
       if (error) setAuthError(error.message)
+    }
+  }
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!email) { alert('Bitte E-Mail eingeben'); return }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://bibellesen-in-einem-jahr.vercel.app/update-password'
+    })
+    if (error) alert('Fehler: ' + error.message)
+    else {
+      alert('E-Mail zum Zurücksetzen des Passworts wurde gesendet. Bitte prüfe deinen Posteingang.')
+      setShowForgotPassword(false)
     }
   }
 
@@ -222,6 +236,20 @@ function App() {
     }
   }
 
+  // Route-Check für /update-password
+  const isUpdatePasswordRoute = typeof window !== 'undefined' && window.location.pathname === '/update-password'
+
+  if (isUpdatePasswordRoute) {
+    return (
+      <div className="app-container">
+        <header className="header">
+          <h1>{lang === 'de' ? 'Passwort zurücksetzen' : lang === 'fr' ? 'Réinitialiser le mot de passe' : 'Reset password'}</h1>
+        </header>
+        <UpdatePassword lang={lang} />
+      </div>
+    )
+  }
+
   return (
     <div className="app-container">
 
@@ -251,6 +279,21 @@ function App() {
               <span>{t.loggedIn} <strong>{user.email}</strong></span>
               <button onClick={signOut} className="select-input" style={{ cursor: 'pointer' }}>{t.logout}</button>
             </div>
+          ) : showForgotPassword ? (
+            <div style={{ width: '100%' }}>
+              <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
+                {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
+              </p>
+              <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                  {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
+                </button>
+                <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
+                  {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
+                </button>
+              </form>
+            </div>
           ) : (
             <div style={{ width: '100%' }}>
               <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
@@ -262,6 +305,9 @@ function App() {
                 </button>
                 <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
                   {isRegistering ? t.hasAccount : t.noAccount}
+                </button>
+                <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
+                  {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
                 </button>
               </form>
               {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
