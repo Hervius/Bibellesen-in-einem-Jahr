@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { AvatarUpload } from './AvatarUpload'
+import { ChangePassword } from './ChangePassword'
 
 interface ProfileEditorProps {
   userId: string
@@ -149,6 +150,11 @@ export function ProfileEditor({ userId, lang, onProfileUpdated }: ProfileEditorP
           />
           {labels.public}
         </label>
+
+        {/* Passwort ändern */}
+        <div style={{ marginTop: 10 }}>
+          <ChangePassword lang={lang} />
+        </div>
       </div>
     </div>
   )
