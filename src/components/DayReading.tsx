@@ -3,7 +3,7 @@ import { BibleAudioPlayer, BOOKS, type AudioTrack } from './BibleAudioPlayer'
 
 interface DayReadingProps {
   lang: 'de' | 'fr' | 'en'
-  year: number
+  //year: number
   day: number
   dateLabel: string
   ot: { de: string; fr: string; en: string } | null
@@ -63,7 +63,7 @@ function parseReading(reading: string | null, lang: 'de' | 'fr' | 'en'): AudioTr
 }
 
 export function DayReading({
-  lang, year, day, dateLabel, ot, nt, isDone, onAllRead, onBack,
+  lang, day, dateLabel, ot, nt, isDone, onAllRead, onBack,
 }: DayReadingProps) {
   const otTracks = useMemo(() => parseReading(ot?.en ?? null, lang), [ot, lang])
   const ntTracks = useMemo(() => parseReading(nt?.en ?? null, lang), [nt, lang])

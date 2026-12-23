@@ -259,7 +259,6 @@ function App() {
         <div className="app-container">
           <DayReading
             lang={lang}
-            year={year}
             day={selectedDay}
             dateLabel={getDateForDay(row.date)}
             ot={row.ot}
