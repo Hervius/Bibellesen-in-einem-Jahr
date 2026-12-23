@@ -10,6 +10,7 @@ import { ProfileEditor } from './components/ProfileEditor'
 import { WordOfDay } from './components/WordOfDay'
 import { DayNote } from './components/DayNote'
 import { UpdatePassword } from './components/UpdatePassword'
+import { DayReading } from './components/DayReading'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -42,6 +43,7 @@ function App() {
   const [audioChapter, setAudioChapter] = useState(1)
 
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
+  const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -236,9 +238,8 @@ function App() {
     }
   }
 
-  // Route-Check für /update-password
+  // Route /update-password
   const isUpdatePasswordRoute = typeof window !== 'undefined' && window.location.pathname === '/update-password'
-
   if (isUpdatePasswordRoute) {
     return (
       <div className="app-container">
@@ -250,6 +251,32 @@ function App() {
     )
   }
 
+  // Tagesansicht als eigene Seite
+  if (selectedMonth !== null && selectedDay !== null) {
+    const row = rows.find(r => r.day === selectedDay)
+    if (row) {
+      return (
+        <div className="app-container">
+          <DayReading
+            lang={lang}
+            year={year}
+            day={selectedDay}
+            dateLabel={getDateForDay(row.date)}
+            ot={row.ot}
+            nt={row.nt}
+            isDone={doneDays.has(selectedDay)}
+            onAllRead={() => {
+              toggleDay(selectedDay)
+              setSelectedDay(null)
+            }}
+            onBack={() => setSelectedDay(null)}
+          />
+        </div>
+      )
+    }
+  }
+
+  // Hauptseite
   return (
     <div className="app-container">
 
@@ -259,7 +286,7 @@ function App() {
           <h1>{t.title} {year}</h1>
         </div>
         <div className="controls">
-          <select className="select-input" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedMonth(null) }}>
+          <select className="select-input" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedMonth(null); setSelectedDay(null) }}>
             {Array.from({ length: YEARS_SHOWN }, (_, i) => START_YEAR + i).map(y => <option key={y} value={y}>{y}</option>)}
           </select>
           <div className="lang-buttons">
@@ -479,7 +506,24 @@ function App() {
                           <td colSpan={2} data-label={t.ot}>{t.rest}</td>
                         ) : (
                           <>
-                            <td data-label={t.ot}>{row.ot ? row.ot[lang] : '—'}</td>
+                            <td data-label={t.ot}>
+                              <button
+                                onClick={() => { setSelectedDay(row.day) }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: 'var(--primary)',
+                                  cursor: 'pointer',
+                                  textDecoration: 'underline',
+                                  padding: 0,
+                                  font: 'inherit',
+                                  textAlign: 'left',
+                                }}
+                                title="Start Reading"
+                              >
+                                {row.ot ? row.ot[lang] : '—'}
+                              </button>
+                            </td>
                             <td data-label={t.nt}>{row.nt ? row.nt[lang] : '—'}</td>
                           </>
                         )}

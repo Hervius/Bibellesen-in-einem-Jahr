@@ -1,0 +1,202 @@
+import { useMemo, useState } from 'react'
+import { BibleAudioPlayer, BOOKS, type AudioTrack } from './BibleAudioPlayer'
+
+interface DayReadingProps {
+  lang: 'de' | 'fr' | 'en'
+  year: number
+  day: number
+  dateLabel: string
+  ot: { de: string; fr: string; en: string } | null
+  nt: { de: string; fr: string; en: string } | null
+  isDone: boolean
+  onAllRead: () => void
+  onBack: () => void
+}
+
+const BOOK_ID_MAP: Record<string, string> = {
+  'Genesis': 'GEN', 'Exodus': 'EXO', 'Leviticus': 'LEV', 'Numbers': 'NUM',
+  'Deuteronomy': 'DEU', 'Joshua': 'JOS', 'Judges': 'JDG', 'Ruth': 'RUT',
+  '1 Samuel': '1SA', '2 Samuel': '2SA', '1 Kings': '1KI', '2 Kings': '2KI',
+  '1 Chronicles': '1CH', '2 Chronicles': '2CH', 'Ezra': 'EZR', 'Nehemiah': 'NEH',
+  'Esther': 'EST', 'Job': 'JOB', 'Psalm': 'PSA', 'Proverbs': 'PRO',
+  'Ecclesiastes': 'ECC', 'Song of Songs': 'SNG', 'Isaiah': 'ISA', 'Jeremiah': 'JER',
+  'Lamentations': 'LAM', 'Ezekiel': 'EZK', 'Daniel': 'DAN', 'Hosea': 'HOS',
+  'Joel': 'JOL', 'Amos': 'AMO', 'Obadiah': 'OBA', 'Jonah': 'JON',
+  'Micah': 'MIC', 'Nahum': 'NAM', 'Habakkuk': 'HAB', 'Zephaniah': 'ZEP',
+  'Haggai': 'HAG', 'Zechariah': 'ZEC', 'Malachi': 'MAL', 'Matthew': 'MAT',
+  'Mark': 'MRK', 'Luke': 'LUK', 'John': 'JHN', 'Acts': 'ACT',
+  'Romans': 'ROM', '1 Corinthians': '1CO', '2 Corinthians': '2CO', 'Galatians': 'GAL',
+  'Ephesians': 'EPH', 'Philippians': 'PHP', 'Colossians': 'COL',
+  '1 Thessalonians': '1TH', '2 Thessalonians': '2TH', '1 Timothy': '1TI',
+  '2 Timothy': '2TI', 'Titus': 'TIT', 'Philemon': 'PHM', 'Hebrews': 'HEB',
+  'James': 'JAS', '1 Peter': '1PE', '2 Peter': '2PE', '1 John': '1JN',
+  '2 John': '2JN', '3 John': '3JN', 'Jude': 'JUD', 'Revelation': 'REV'
+}
+
+// Buchname in der gewünschten Sprache aus BOOKS ableiten
+function bookNameForLang(bookId: string, lang: 'de' | 'fr' | 'en'): string {
+  const b = BOOKS.find(x => x.id === bookId)
+  if (!b) return bookId
+  if (typeof b.name === 'string') return b.name
+  return b.name[lang] ?? b.name.en
+}
+
+function parseReading(reading: string | null, lang: 'de' | 'fr' | 'en'): AudioTrack[] {
+  if (!reading) return []
+  const result: AudioTrack[] = []
+  const parts = reading.split(/[·;]/).map(s => s.trim()).filter(Boolean)
+
+  for (const part of parts) {
+    const m = part.match(/^(.+?)\s+(\d+)(?:-(\d+))?/)
+    if (!m) continue
+    const bookName = m[1].trim()
+    const start = Number(m[2])
+    const end = m[3] ? Number(m[3]) : start
+    const bookId = BOOK_ID_MAP[bookName]
+    if (!bookId) continue
+    const localizedBook = bookNameForLang(bookId, lang)
+    for (let c = start; c <= end; c++) {
+      result.push({ bookId, chapter: c, label: `${localizedBook} ${c}` })
+    }
+  }
+  return result
+}
+
+export function DayReading({
+  lang, year, day, dateLabel, ot, nt, isDone, onAllRead, onBack,
+}: DayReadingProps) {
+  const otTracks = useMemo(() => parseReading(ot?.en ?? null, lang), [ot, lang])
+  const ntTracks = useMemo(() => parseReading(nt?.en ?? null, lang), [nt, lang])
+  const tracks = useMemo(() => [...otTracks, ...ntTracks], [otTracks, ntTracks])
+
+  const [started, setStarted] = useState(false)
+
+  const labels = {
+    de: {
+      title: `Lesung – Tag ${day}`,
+      back: 'Zurück',
+      ot: 'Altes Testament',
+      nt: 'Neues Testament',
+      start: 'Start Reading',
+      chapters: 'Kapitel',
+      noAudio: 'Keine Kapitel gefunden',
+      done: 'Als gelesen markiert',
+    },
+    fr: {
+      title: `Lecture – Jour ${day}`,
+      back: 'Retour',
+      ot: 'Ancien Testament',
+      nt: 'Nouveau Testament',
+      start: 'Start Reading',
+      chapters: 'Chapitres',
+      noAudio: 'Aucun chapitre trouvé',
+      done: 'Marqué comme lu',
+    },
+    en: {
+      title: `Reading – Day ${day}`,
+      back: 'Back',
+      ot: 'Old Testament',
+      nt: 'New Testament',
+      start: 'Start Reading',
+      chapters: 'Chapters',
+      noAudio: 'No chapters found',
+      done: 'Marked as read',
+    },
+  }[lang]
+
+  if (tracks.length === 0) {
+    return (
+      <div className="card">
+        <button className="select-input" onClick={onBack} style={{ cursor: 'pointer', marginBottom: 12 }}>
+          ← {labels.back}
+        </button>
+        <div>{labels.noAudio}</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
+      <button className="select-input" onClick={onBack} style={{ cursor: 'pointer', marginBottom: 12 }}>
+        ← {labels.back}
+      </button>
+
+      <h2 style={{ margin: '0 0 4px 0' }}>{labels.title}</h2>
+      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>{dateLabel}</div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
+        {otTracks.length > 0 && (
+          <div>
+            <strong style={{ fontSize: 13, color: 'var(--text-muted)' }}>{labels.ot}</strong>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+              {otTracks.map((t, i) => (
+                <span
+                  key={`ot-${t.bookId}-${t.chapter}-${i}`}
+                  style={{
+                    background: '#f1f5f9',
+                    borderRadius: 6,
+                    padding: '4px 8px',
+                    fontSize: 13,
+                  }}
+                >
+                  {t.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {ntTracks.length > 0 && (
+          <div>
+            <strong style={{ fontSize: 13, color: 'var(--text-muted)' }}>{labels.nt}</strong>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+              {ntTracks.map((t, i) => (
+                <span
+                  key={`nt-${t.bookId}-${t.chapter}-${i}`}
+                  style={{
+                    background: '#f1f5f9',
+                    borderRadius: 6,
+                    padding: '4px 8px',
+                    fontSize: 13,
+                  }}
+                >
+                  {t.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!started ? (
+        <button
+          onClick={() => setStarted(true)}
+          style={{
+            background: 'var(--primary)',
+            color: 'white',
+            border: 'none',
+            borderRadius: 8,
+            padding: '10px 20px',
+            fontSize: 15,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          ▶ {labels.start}
+        </button>
+      ) : (
+        <BibleAudioPlayer
+          lang={lang}
+          tracks={tracks}
+          onAllEnded={() => {
+            onAllRead()
+          }}
+          autoPlay
+        />
+      )}
+
+      {isDone && (
+        <div style={{ marginTop: 12, color: 'green', fontSize: 13 }}>✓ {labels.done}</div>
+      )}
+    </div>
+  )
+}

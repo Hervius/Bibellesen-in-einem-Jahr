@@ -6,11 +6,10 @@ import { ApiClient, AudioBiblesClient } from '@youversion/platform-core'
 const apiClient = new ApiClient({ appKey: import.meta.env.VITE_YOUVERSION_APP_KEY })
 const audioClient = new AudioBiblesClient(apiClient)
 
-// Gewünschte Versionen pro Sprache (stable_id aus Katalogabfrage)
 const TARGET_STABLE_IDS: Record<'de' | 'fr' | 'en', string> = {
   de: 'leaonRj0mQKABHcGGGnA1w',      // Hoffnung für Alle
   fr: 'VhCRfPNdqZgYKcwqYZ-Otg',      // La Bible du Semeur
-  en: 'YJ2Leg1RYmqSrjhD9-i4lQ'       // New International Version™ (Anglicised), Audio Edition
+  en: 'YJ2Leg1RYmqSrjhD9-i4lQ'       // NIV (Anglicised), Audio Edition
 }
 
 export const BOOKS: { id: string; name: { de: string; fr: string; en: string } }[] = [
@@ -82,25 +81,60 @@ export const BOOKS: { id: string; name: { de: string; fr: string; en: string } }
   { id: 'REV', name: { de: 'Offenbarung', fr: 'Apocalypse', en: 'Revelation' } }
 ]
 
-interface Props {
-  lang: 'de' | 'fr' | 'en'
+export interface AudioTrack {
   bookId: string
   chapter: number
+  label: string
+}
+
+interface Props {
+  lang: 'de' | 'fr' | 'en'
+  /** Einzelmodus */
+  bookId?: string
+  chapter?: number
+  /** Playlist-Modus */
+  tracks?: AudioTrack[]
+  /** Callback nach jedem Kapitel (Index) */
+  onTrackEnded?: (index: number) => void
+  /** Callback nach Ende aller Kapitel */
+  onAllEnded?: () => void
+  autoPlay?: boolean
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
-export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
+export function BibleAudioPlayer({
+  lang,
+  bookId,
+  chapter,
+  tracks,
+  onTrackEnded,
+  onAllEnded,
+  autoPlay = false,
+}: Props) {
+  const isPlaylist = !!tracks && tracks.length > 0
+
+  const [currentIndex, setCurrentIndex] = useState(0)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [rate, setRate] = useState(1)
   const audioRef = useRef<AudioPlayer>(null)
 
+  // Aktuelles Kapitel bestimmen
+  const active = isPlaylist
+    ? tracks![currentIndex]
+    : { bookId: bookId || '', chapter: chapter || 1, label: '' }
+
+  useEffect(() => {
+    if (isPlaylist) setCurrentIndex(0)
+  }, [tracks])
+
   useEffect(() => {
     let cancelled = false
 
     async function load() {
+      if (!active.bookId || !active.chapter) return
       setAudioUrl(null)
       setError(null)
       setLoading(true)
@@ -121,12 +155,20 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
 
         const chapterData = await audioClient.getChapter(
           recording.id,
-          bookId,
-          String(chapter)
+          active.bookId,
+          String(active.chapter)
         )
 
         if (!chapterData) {
-          if (!cancelled) setError('Dieses Kapitel hat kein Audio')
+          if (!cancelled) {
+            setError('Dieses Kapitel hat kein Audio')
+            // Playlist: nächstes Kapitel überspringen
+            if (isPlaylist && currentIndex + 1 < tracks!.length) {
+              setCurrentIndex(i => i + 1)
+            } else if (isPlaylist) {
+              onAllEnded?.()
+            }
+          }
           return
         }
 
@@ -135,7 +177,14 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
         if (mp3) {
           if (!cancelled) setAudioUrl(mp3.url)
         } else {
-          if (!cancelled) setError('Keine MP3-Quelle verfügbar')
+          if (!cancelled) {
+            setError('Keine MP3-Quelle verfügbar')
+            if (isPlaylist && currentIndex + 1 < tracks!.length) {
+              setCurrentIndex(i => i + 1)
+            } else if (isPlaylist) {
+              onAllEnded?.()
+            }
+          }
         }
       } catch (e: any) {
         if (!cancelled) setError(`Audio konnte nicht geladen werden: ${e?.message ?? e}`)
@@ -146,7 +195,7 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
 
     load()
     return () => { cancelled = true }
-  }, [lang, bookId, chapter])
+  }, [lang, active.bookId, active.chapter, currentIndex, isPlaylist])
 
   useEffect(() => {
     const audio = audioRef.current?.audio.current
@@ -159,8 +208,26 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
     if (audio) audio.playbackRate = r
   }
 
+  const handleEnded = () => {
+    if (isPlaylist) {
+      onTrackEnded?.(currentIndex)
+      if (currentIndex + 1 < tracks!.length) {
+        setCurrentIndex(i => i + 1)
+      } else {
+        onAllEnded?.()
+      }
+    }
+  }
+
   return (
     <div>
+      {isPlaylist && (
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
+          {lang === 'de' ? 'Kapitel' : lang === 'fr' ? 'Chapitre' : 'Chapter'}{' '}
+          {currentIndex + 1} / {tracks!.length} – {active.label}
+        </div>
+      )}
+
       <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
         {SPEEDS.map(r => (
           <button
@@ -187,7 +254,8 @@ export function BibleAudioPlayer({ lang, bookId, chapter }: Props) {
         <AudioPlayer
           ref={audioRef}
           src={audioUrl}
-          autoPlayAfterSrcChange={false}
+          autoPlayAfterSrcChange={autoPlay || isPlaylist}
+          onEnded={handleEnded}
           showJumpControls={false}
           style={{ width: '100%' }}
         />
