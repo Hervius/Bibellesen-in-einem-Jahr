@@ -27,6 +27,10 @@ body {
   background: var(--bg);
 }
 
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text);
+}
+
 .app-container {
   max-width: 1100px;
   margin: 0 auto;
@@ -45,6 +49,7 @@ body {
 .header h1 {
   margin: 0;
   font-size: 24px;
+  color: var(--text);
 }
 
 .controls {
@@ -159,7 +164,6 @@ th {
   font-size: 13px;
 }
 
-/* Zeilenfarben – Hell */
 .row-today {
   background: #fef3c7;
   color: #1f2937;
@@ -176,7 +180,6 @@ th {
   color: #1f2937;
 }
 
-/* Zeilenfarben – Dunkel (transparente Tints, Text bleibt hell) */
 [data-theme="dark"] .row-today {
   background: rgba(245, 158, 11, 0.15);
   color: var(--text);
@@ -240,7 +243,6 @@ th {
   color: var(--text) !important;
 }
 
-/* Dark-Mode: native Steuerelemente */
 [data-theme="dark"] button,
 [data-theme="dark"] select,
 [data-theme="dark"] input,
@@ -250,6 +252,13 @@ th {
 
 [data-theme="dark"] a {
   color: var(--primary);
+}
+
+/* Logo im Dark Mode etwas abheben (optional) */
+[data-theme="dark"] .header img {
+  background: #fff;
+  border-radius: 50%;
+  padding: 2px;
 }
 
 /* Mobile Anpassungen */
