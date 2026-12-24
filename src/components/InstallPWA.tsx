@@ -26,16 +26,23 @@ export function InstallPWA({ lang }: { lang: 'de' | 'fr' | 'en' }) {
     setDeferredPrompt(null)
   }
 
-  // iOS: Hinweis anzeigen (beforeinstallprompt existiert nicht)
+  // iOS: kompakter Hinweis (kein beforeinstallprompt)
   if (isIOS) {
     return (
-      <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', marginTop: 8 }}>
-        {lang === 'de'
-          ? '📲 Zum Home-Bildschirm: Teilen-Symbol → „Zum Home-Bildschirm"'
-          : lang === 'fr'
-            ? "📲 Ajouter à l'écran d'accueil : Partager → « Sur l'écran d'accueil »"
-            : '📲 Add to Home Screen: Share → "Add to Home Screen"'}
-      </div>
+      <button
+        className="lang-btn"
+        title={lang === 'de' ? 'Zum Home-Bildschirm: Teilen → Zum Home-Bildschirm' : lang === 'fr' ? "Écran d'accueil : Partager → Sur l'écran d'accueil" : 'Add to Home Screen: Share → Add to Home Screen'}
+        onClick={() => alert(
+          lang === 'de'
+            ? 'Tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm".'
+            : lang === 'fr'
+              ? "Appuyez sur Partager puis « Sur l'écran d'accueil »."
+              : 'Tap Share, then "Add to Home Screen".'
+        )}
+        style={{ cursor: 'pointer' }}
+      >
+        📲
+      </button>
     )
   }
 
@@ -44,17 +51,11 @@ export function InstallPWA({ lang }: { lang: 'de' | 'fr' | 'en' }) {
   return (
     <button
       onClick={install}
-      style={{
-        background: 'var(--primary)',
-        color: 'white',
-        border: 'none',
-        borderRadius: 8,
-        padding: '8px 16px',
-        cursor: 'pointer',
-        fontWeight: 600,
-      }}
+      className="lang-btn"
+      title={lang === 'de' ? 'App installieren' : lang === 'fr' ? "Installer l'app" : 'Install app'}
+      style={{ cursor: 'pointer' }}
     >
-      📲 {lang === 'de' ? 'App installieren' : lang === 'fr' ? "Installer l'app" : 'Install app'}
+      📲 {lang === 'de' ? 'App' : lang === 'fr' ? 'App' : 'App'}
     </button>
   )
 }

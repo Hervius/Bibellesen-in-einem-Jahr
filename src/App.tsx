@@ -326,7 +326,6 @@ function App() {
             {Array.from({ length: YEARS_SHOWN }, (_, i) => START_YEAR + i).map(y => <option key={y} value={y}>{y}</option>)}
           </select>
 
-          {/* Sprach-Dropdown */}
           <select
             className="select-input"
             value={lang}
@@ -338,7 +337,9 @@ function App() {
             ))}
           </select>
 
+          {/* Install-Button + Theme-Umschalter */}
           <div style={{ display: 'flex', gap: 4 }}>
+            <InstallPWA lang={lang} />
             {(['system', 'light', 'dark'] as const).map(m => (
               <button
                 key={m}
@@ -354,8 +355,6 @@ function App() {
       </header>
 
       <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
-
-      <InstallPWA lang={lang} />
 
       {ENABLE_LOGIN && (
         <div className="card auth-box">
