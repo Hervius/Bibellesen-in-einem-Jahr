@@ -23,6 +23,13 @@ import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
 
+// Erweiterbar: neue Sprache einfach hier hinzufügen
+const LANGUAGES: { code: Lang; label: string }[] = [
+  { code: 'de', label: 'Deutsch' },
+  { code: 'fr', label: 'Français' },
+  { code: 'en', label: 'English' },
+]
+
 const ENABLE_LOGIN = true
 
 function App() {
@@ -54,7 +61,6 @@ function App() {
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0)
 
-  // Theme: System / Hell / Dunkel
   const [themeMode, setThemeMode] = useState<'system' | 'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'system'
     return (localStorage.getItem('theme-mode') as any) || 'system'
@@ -267,7 +273,6 @@ function App() {
     }
   }
 
-  // Pfad-Checks für Info-Seiten
   const path = typeof window !== 'undefined' ? window.location.pathname : ''
   if (path === '/about') return <AboutPage lang={lang} />
   if (path === '/founder') return <FounderPage lang={lang} />
@@ -285,7 +290,6 @@ function App() {
     )
   }
 
-  // Tagesansicht als eigene Seite
   if (selectedMonth !== null && selectedDay !== null) {
     const row = rows.find(r => r.day === selectedDay)
     if (row) {
@@ -309,7 +313,6 @@ function App() {
     }
   }
 
-  // Hauptseite
   return (
     <div className="app-container">
 
@@ -322,11 +325,19 @@ function App() {
           <select className="select-input" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedMonth(null); setSelectedDay(null) }}>
             {Array.from({ length: YEARS_SHOWN }, (_, i) => START_YEAR + i).map(y => <option key={y} value={y}>{y}</option>)}
           </select>
-          <div className="lang-buttons">
-            <button className={`lang-btn ${lang === 'de' ? 'active' : ''}`} onClick={() => setLang('de')}>DE</button>
-            <button className={`lang-btn ${lang === 'fr' ? 'active' : ''}`} onClick={() => setLang('fr')}>FR</button>
-            <button className={`lang-btn ${lang === 'en' ? 'active' : ''}`} onClick={() => setLang('en')}>EN</button>
-          </div>
+
+          {/* Sprach-Dropdown */}
+          <select
+            className="select-input"
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+            style={{ fontWeight: 600 }}
+          >
+            {LANGUAGES.map(l => (
+              <option key={l.code} value={l.code}>{l.label}</option>
+            ))}
+          </select>
+
           <div style={{ display: 'flex', gap: 4 }}>
             {(['system', 'light', 'dark'] as const).map(m => (
               <button
@@ -472,7 +483,7 @@ function App() {
                 totalDays={readingDaysInYear}
                 currentUserId={user.id}
               />
-              <hr style={{ margin: '12px 0', border: 'none', borderTop: '1px solid #eee' }} />
+              <hr style={{ margin: '12px 0', border: 'none', borderTop: '1px solid var(--border)' }} />
             </>
           )}
           <WordOfDay year={year} lang={lang} />
