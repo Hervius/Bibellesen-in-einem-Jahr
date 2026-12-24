@@ -7,6 +7,29 @@
   --border: #e5e7eb;
 }
 
+[data-theme="dark"] {
+  --primary: #60a5fa;
+  --text: #f9fafb;
+  --text-muted: #9ca3af;
+  --bg: #111827;
+  --card-bg: #1f2937;
+  --border: #374151;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root {
+  --primary: #2563eb;
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --bg: #f3f4f6;
+  --card-bg: #ffffff;
+  --border: #e5e7eb;
+}
+
 * {
   box-sizing: border-box;
 }

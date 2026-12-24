@@ -11,6 +11,14 @@ import { WordOfDay } from './components/WordOfDay'
 import { DayNote } from './components/DayNote'
 import { UpdatePassword } from './components/UpdatePassword'
 import { DayReading } from './components/DayReading'
+import { InstallPWA } from './components/InstallPWA'
+import { UpdatePrompt } from './components/UpdatePrompt'
+import { LegalPages } from './components/LegalPages'
+import { AboutPage } from './components/AboutPage'
+import { FounderPage } from './components/FounderPage'
+import { PrivacyPage } from './components/PrivacyPage'
+import { ContactPage } from './components/ContactPage'
+import { ImprintPage } from './components/ImprintPage'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -45,6 +53,27 @@ function App() {
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0)
+
+  // Theme: System / Hell / Dunkel
+  const [themeMode, setThemeMode] = useState<'system' | 'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'system'
+    return (localStorage.getItem('theme-mode') as any) || 'system'
+  })
+
+  useEffect(() => {
+    const root = document.documentElement
+    const apply = () => {
+      const effective = themeMode === 'system'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : themeMode
+      root.setAttribute('data-theme', effective)
+    }
+    apply()
+    localStorage.setItem('theme-mode', themeMode)
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [themeMode])
 
   useEffect(() => {
     if (!user) {
@@ -238,9 +267,14 @@ function App() {
     }
   }
 
-  // Route /update-password
-  const isUpdatePasswordRoute = typeof window !== 'undefined' && window.location.pathname === '/update-password'
-  if (isUpdatePasswordRoute) {
+  // Pfad-Checks für Info-Seiten
+  const path = typeof window !== 'undefined' ? window.location.pathname : ''
+  if (path === '/about') return <AboutPage lang={lang} />
+  if (path === '/founder') return <FounderPage lang={lang} />
+  if (path === '/privacy') return <PrivacyPage lang={lang} />
+  if (path === '/contact') return <ContactPage lang={lang} />
+  if (path === '/imprint') return <ImprintPage lang={lang} />
+  if (path === '/update-password') {
     return (
       <div className="app-container">
         <header className="header">
@@ -293,10 +327,24 @@ function App() {
             <button className={`lang-btn ${lang === 'fr' ? 'active' : ''}`} onClick={() => setLang('fr')}>FR</button>
             <button className={`lang-btn ${lang === 'en' ? 'active' : ''}`} onClick={() => setLang('en')}>EN</button>
           </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {(['system', 'light', 'dark'] as const).map(m => (
+              <button
+                key={m}
+                onClick={() => setThemeMode(m)}
+                className={`lang-btn ${themeMode === m ? 'active' : ''}`}
+                title={m === 'system' ? 'System' : m === 'light' ? 'Hell' : 'Dunkel'}
+              >
+                {m === 'system' ? '🖥️' : m === 'light' ? '☀️' : '🌙'}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
       <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
+
+      <InstallPWA lang={lang} />
 
       {ENABLE_LOGIN && (
         <div className="card auth-box">
@@ -560,6 +608,9 @@ function App() {
           </div>
         </>
       )}
+
+      <LegalPages lang={lang} />
+      <UpdatePrompt />
 
       <footer style={{ marginTop: '30px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
         © {currentRealYear} <a href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'none' }}>MMpoka</a>
