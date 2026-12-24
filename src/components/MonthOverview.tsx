@@ -41,18 +41,19 @@ export function MonthOverview({ year, rows, doneDays, lang, onSelectMonth }: Mon
             style={{
               padding: 12,
               borderRadius: 8,
-              border: '1px solid #e0e0e0',
-              background: m.percent === 100 ? '#e8f5e9' : '#fafafa',
+              border: '1px solid var(--border)',
+              background: m.percent === 100 ? 'rgba(76, 175, 80, 0.15)' : 'var(--card-bg)',
               cursor: 'pointer',
               textAlign: 'left',
               transition: 'transform 0.1s ease',
+              color: 'var(--text)',
             }}
           >
             <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 6 }}>{m.name}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
               {m.doneInMonth} / {m.totalReadingDays} {lang === 'de' ? 'Tage' : lang === 'fr' ? 'jours' : 'days'}
             </div>
-            <div style={{ height: 6, background: '#e0e0e0', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ height: 6, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${m.percent}%`,

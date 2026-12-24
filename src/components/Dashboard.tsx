@@ -102,7 +102,7 @@ export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: Dashb
         {visible.map((entry, idx) => (
           <React.Fragment key={`${entry.user.userId}-${entry.rank}`}>
             {showEllipsisAfterTop3 && idx === 3 && (
-              <div style={{ textAlign: 'center', color: '#999', fontSize: 12 }}>…</div>
+              <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>…</div>
             )}
             <DashboardRow
               user={entry.user}
@@ -149,17 +149,26 @@ function DashboardRow({
         alignItems: 'center',
         gap: 8,
         padding: 6,
-        background: highlight ? '#e8f5e9' : rank <= 3 ? '#fffbea' : '#fafafa',
+        background: highlight
+          ? 'rgba(76, 175, 80, 0.15)'
+          : rank <= 3
+            ? 'rgba(245, 197, 24, 0.15)'
+            : 'var(--card-bg)',
         borderRadius: 6,
-        border: highlight ? '2px solid #4caf50' : rank === 1 ? '1px solid #f5c518' : 'none',
+        border: highlight
+          ? '2px solid #4caf50'
+          : rank === 1
+            ? '1px solid #f5c518'
+            : '1px solid var(--border)',
         fontSize: 13,
+        color: 'var(--text)',
       }}
     >
       <div style={{ width: 26, textAlign: 'center', fontWeight: 700 }}>{medal}</div>
       {avatarSrc ? (
         <img src={avatarSrc} alt="" style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }} />
       ) : (
-        <div style={{ width: 30, height: 30, borderRadius: '50%', background: '#ddd', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#888' }}>?</div>
+        <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--text-muted)' }}>?</div>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -168,7 +177,7 @@ function DashboardRow({
           </span>
           <span style={{ fontWeight: 600 }}>{user.completedDays}/{totalDays}</span>
         </div>
-        <div style={{ height: 5, background: '#e0e0e0', borderRadius: 3, overflow: 'hidden', marginTop: 2 }}>
+        <div style={{ height: 5, background: 'var(--border)', borderRadius: 3, overflow: 'hidden', marginTop: 2 }}>
           <div style={{ width: `${pct}%`, height: '100%', background: highlight ? '#4caf50' : '#2196f3' }} />
         </div>
       </div>

@@ -16,20 +16,6 @@
   --border: #374151;
 }
 
-body {
-  background: var(--bg);
-  color: var(--text);
-}
-
-:root {
-  --primary: #2563eb;
-  --text: #1f2937;
-  --text-muted: #6b7280;
-  --bg: #f3f4f6;
-  --card-bg: #ffffff;
-  --border: #e5e7eb;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -88,7 +74,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 14px;
-  background: #fff;
+  background: var(--card-bg);
   color: var(--text);
 }
 
@@ -101,7 +87,8 @@ body {
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--card-bg);
+  color: var(--text);
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
@@ -121,7 +108,7 @@ body {
 
 .progress-bar {
   height: 8px;
-  background: #e5e7eb;
+  background: var(--border);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -163,6 +150,7 @@ th, td {
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
   text-align: left;
+  color: var(--text);
 }
 
 th {
@@ -173,16 +161,18 @@ th {
 
 .row-today {
   background: #fef3c7;
+  color: #1f2937;
 }
 
 .row-sunday {
-  background: #f9fafb;
+  background: var(--bg);
   color: var(--text-muted);
   font-style: italic;
 }
 
 .row-done {
   background: #dcfce7;
+  color: #1f2937;
 }
 
 .checkbox-input {
@@ -191,7 +181,6 @@ th {
   cursor: pointer;
 }
 
-/* 2-Spalten-Grid für Audio + Dashboard/Wort des Tages (Desktop) */
 .top-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -199,7 +188,6 @@ th {
   margin-top: 16px;
 }
 
-/* Profil-Header: Desktop = horizontal */
 .profile-card {
   display: flex;
   align-items: center;
@@ -207,95 +195,78 @@ th {
   flex-wrap: wrap;
 }
 
-/* ---------- Mobile Anpassungen ---------- */
+/* Dark-Mode: Audio-Player */
+[data-theme="dark"] .rhap_container {
+  background-color: var(--card-bg) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
 
+[data-theme="dark"] .rhap_main-controls button,
+[data-theme="dark"] .rhap_volume-button,
+[data-theme="dark"] .rhap_time,
+[data-theme="dark"] .rhap_progress-bar,
+[data-theme="dark"] .rhap_volume-bar {
+  color: var(--text) !important;
+}
+
+[data-theme="dark"] .rhap_progress-bar {
+  background-color: var(--border) !important;
+}
+
+[data-theme="dark"] .rhap_progress-indicator,
+[data-theme="dark"] .rhap_volume-indicator {
+  background: var(--primary) !important;
+}
+
+[data-theme="dark"] .rhap_button-clear {
+  color: var(--text) !important;
+}
+
+/* Dark-Mode: native Steuerelemente */
+[data-theme="dark"] button,
+[data-theme="dark"] select,
+[data-theme="dark"] input,
+[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+[data-theme="dark"] a {
+  color: var(--primary);
+}
+
+/* Mobile Anpassungen */
 @media (max-width: 768px) {
-  .app-container {
-    padding: 10px;
-  }
-
-  .card {
-    padding: 12px;
-    margin-bottom: 12px;
-  }
-
-  .header h1 {
-    font-size: 20px;
-  }
-
-  /* Grid auf 1 Spalte: Audio und Ranking untereinander */
-  .top-grid {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-  }
-
-  /* Profil-Karte stapeln */
-  .profile-card {
-    flex-direction: column;
-    align-items: flex-start !important;
-  }
-
-  .profile-card > div {
-    width: 100%;
-  }
-
-  /* Tabelle kompakter */
-  table {
-    font-size: 13px;
-  }
-
-  th, td {
-    padding: 6px 8px;
-  }
+  .app-container { padding: 10px; }
+  .card { padding: 12px; margin-bottom: 12px; }
+  .header h1 { font-size: 20px; }
+  .top-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
+  .profile-card { flex-direction: column; align-items: flex-start !important; }
+  .profile-card > div { width: 100%; }
+  table { font-size: 13px; }
+  th, td { padding: 6px 8px; }
 }
 
 @media (max-width: 420px) {
-  /* Audio-Player kompakter, damit Zeit und Buttons nicht überlappen */
-  .rhap_container {
-    padding: 6px 8px !important;
-    box-shadow: none !important;
-  }
-
-  .rhap_time {
-    font-size: 11px !important;
-  }
-
-  .rhap_main-controls button {
-    font-size: 26px !important;
-  }
-
-  .rhap_progress-indicator {
-    width: 10px !important;
-    height: 10px !important;
-    top: -3px !important;
-  }
-
-  .rhap_volume-container {
-    display: none !important;
-  }
+  .rhap_container { padding: 6px 8px !important; box-shadow: none !important; }
+  .rhap_time { font-size: 11px !important; }
+  .rhap_main-controls button { font-size: 26px !important; }
+  .rhap_progress-indicator { width: 10px !important; height: 10px !important; top: -3px !important; }
+  .rhap_volume-container { display: none !important; }
 }
 
-/* Optional: bei sehr schmalen Screens die Tabelle als Karten */
 @media (max-width: 480px) {
-  .table-responsive table thead {
-    display: none;
-  }
-
+  .table-responsive table thead { display: none; }
   .table-responsive table,
   .table-responsive table tbody,
   .table-responsive table tr,
-  .table-responsive table td {
-    display: block;
-    width: 100%;
-  }
-
+  .table-responsive table td { display: block; width: 100%; }
   .table-responsive table tr {
     border: 1px solid var(--border);
     border-radius: 8px;
     margin-bottom: 8px;
     padding: 6px;
   }
-
   .table-responsive table td {
     border: none;
     padding: 4px 6px;
@@ -303,7 +274,6 @@ th {
     justify-content: space-between;
     gap: 8px;
   }
-
   .table-responsive table td::before {
     content: attr(data-label);
     font-weight: 600;

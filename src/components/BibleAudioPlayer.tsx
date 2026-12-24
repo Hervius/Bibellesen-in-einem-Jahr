@@ -7,9 +7,9 @@ const apiClient = new ApiClient({ appKey: import.meta.env.VITE_YOUVERSION_APP_KE
 const audioClient = new AudioBiblesClient(apiClient)
 
 const TARGET_STABLE_IDS: Record<'de' | 'fr' | 'en', string> = {
-  de: 'leaonRj0mQKABHcGGGnA1w',      // Hoffnung für Alle
-  fr: 'VhCRfPNdqZgYKcwqYZ-Otg',      // La Bible du Semeur
-  en: 'YJ2Leg1RYmqSrjhD9-i4lQ'       // NIV (Anglicised), Audio Edition
+  de: 'leaonRj0mQKABHcGGGnA1w',
+  fr: 'VhCRfPNdqZgYKcwqYZ-Otg',
+  en: 'YJ2Leg1RYmqSrjhD9-i4lQ',
 }
 
 export const BOOKS: { id: string; name: { de: string; fr: string; en: string } }[] = [
@@ -89,14 +89,10 @@ export interface AudioTrack {
 
 interface Props {
   lang: 'de' | 'fr' | 'en'
-  /** Einzelmodus */
   bookId?: string
   chapter?: number
-  /** Playlist-Modus */
   tracks?: AudioTrack[]
-  /** Callback nach jedem Kapitel (Index) */
   onTrackEnded?: (index: number) => void
-  /** Callback nach Ende aller Kapitel */
   onAllEnded?: () => void
   autoPlay?: boolean
 }
@@ -121,7 +117,6 @@ export function BibleAudioPlayer({
   const [rate, setRate] = useState(1)
   const audioRef = useRef<AudioPlayer>(null)
 
-  // Aktuelles Kapitel bestimmen
   const active = isPlaylist
     ? tracks![currentIndex]
     : { bookId: bookId || '', chapter: chapter || 1, label: '' }
@@ -162,7 +157,6 @@ export function BibleAudioPlayer({
         if (!chapterData) {
           if (!cancelled) {
             setError('Dieses Kapitel hat kein Audio')
-            // Playlist: nächstes Kapitel überspringen
             if (isPlaylist && currentIndex + 1 < tracks!.length) {
               setCurrentIndex(i => i + 1)
             } else if (isPlaylist) {
@@ -238,9 +232,9 @@ export function BibleAudioPlayer({
               padding: '2px 8px',
               cursor: 'pointer',
               borderRadius: 4,
-              border: '1px solid #ddd',
-              background: rate === r ? 'var(--primary)' : '#f5f5f5',
-              color: rate === r ? 'white' : 'inherit',
+              border: '1px solid var(--border)',
+              background: rate === r ? 'var(--primary)' : 'var(--card-bg)',
+              color: rate === r ? 'white' : 'var(--text)',
             }}
           >
             {r}×
