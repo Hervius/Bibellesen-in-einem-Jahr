@@ -15,8 +15,8 @@ export default defineConfig({
         'apple-touch-icon.png',
       ],
       manifest: {
-        name: 'Bibelleseplan',
-        short_name: 'Bibelplan',
+        name: 'Bibleplan',
+        short_name: 'Bibleplan',
         description: 'Bibelleseplan mit Fortschritt, Audio-Bibel und Community',
         theme_color: '#f5a623',
         background_color: '#ffffff',
