@@ -307,3 +307,8 @@ th {
     font-size: 12px;
   }
 }
+
+/* NEU: Hand-Cursor für alle Buttons */
+button {
+  cursor: pointer;
+}
