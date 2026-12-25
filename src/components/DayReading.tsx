@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BibleAudioPlayer, BOOKS, type AudioTrack } from './BibleAudioPlayer'
+import { ChapterText } from './ChapterText'
 
 interface DayReadingProps {
   lang: 'de' | 'fr' | 'en'
@@ -8,6 +9,7 @@ interface DayReadingProps {
   ot: { de: string; fr: string; en: string } | null
   nt: { de: string; fr: string; en: string } | null
   isDone: boolean
+  userId: string | null
   onAllRead: () => void
   onBack: () => void
 }
@@ -61,13 +63,14 @@ function parseReading(reading: string | null, lang: 'de' | 'fr' | 'en'): AudioTr
 }
 
 export function DayReading({
-  lang, day, dateLabel, ot, nt, isDone, onAllRead, onBack,
+  lang, day, dateLabel, ot, nt, isDone, userId, onAllRead, onBack,
 }: DayReadingProps) {
   const otTracks = useMemo(() => parseReading(ot?.en ?? null, lang), [ot, lang])
   const ntTracks = useMemo(() => parseReading(nt?.en ?? null, lang), [nt, lang])
   const tracks = useMemo(() => [...otTracks, ...ntTracks], [otTracks, ntTracks])
 
   const [started, setStarted] = useState(false)
+  const [selectedChapter, setSelectedChapter] = useState<{ bookId: string; chapter: number; label: string } | null>(null)
 
   const labels = {
     de: {
@@ -79,6 +82,7 @@ export function DayReading({
       chapters: 'Kapitel',
       noAudio: 'Keine Kapitel gefunden',
       done: 'Als gelesen markiert',
+      read: 'Lesen',
     },
     fr: {
       title: `Lecture – Jour ${day}`,
@@ -89,6 +93,7 @@ export function DayReading({
       chapters: 'Chapitres',
       noAudio: 'Aucun chapitre trouvé',
       done: 'Marqué comme lu',
+      read: 'Lire',
     },
     en: {
       title: `Reading – Day ${day}`,
@@ -99,6 +104,7 @@ export function DayReading({
       chapters: 'Chapters',
       noAudio: 'No chapters found',
       done: 'Marked as read',
+      read: 'Read',
     },
   }[lang]
 
@@ -122,53 +128,69 @@ export function DayReading({
       <h2 style={{ margin: '0 0 4px 0' }}>{labels.title}</h2>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>{dateLabel}</div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
+      {/* AT-Chips */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
         {otTracks.length > 0 && (
           <div>
             <strong style={{ fontSize: 13, color: 'var(--text-muted)' }}>{labels.ot}</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {otTracks.map((t, i) => (
-                <span
-                  key={`ot-${t.bookId}-${t.chapter}-${i}`}
-                  style={{
-                    background: 'var(--bg)',
-                    color: 'var(--text)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 6,
-                    padding: '4px 8px',
-                    fontSize: 13,
-                  }}
-                >
-                  {t.label}
-                </span>
-              ))}
+              {otTracks.map((t, i) => {
+                const active = selectedChapter?.bookId === t.bookId && selectedChapter?.chapter === t.chapter
+                return (
+                  <span
+                    key={`ot-${t.bookId}-${t.chapter}-${i}`}
+                    onClick={() => setSelectedChapter({ bookId: t.bookId, chapter: t.chapter, label: t.label })}
+                    style={{
+                      background: active ? 'var(--primary)' : 'var(--bg)',
+                      color: active ? 'white' : 'var(--text)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 6,
+                      padding: '4px 8px',
+                      fontSize: 13,
+                      cursor: 'pointer',
+                    }}
+                    title={labels.read}
+                  >
+                    {t.label}
+                  </span>
+                )
+              })}
             </div>
           </div>
         )}
+
+        {/* NT-Chips */}
         {ntTracks.length > 0 && (
           <div>
             <strong style={{ fontSize: 13, color: 'var(--text-muted)' }}>{labels.nt}</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {ntTracks.map((t, i) => (
-                <span
-                  key={`nt-${t.bookId}-${t.chapter}-${i}`}
-                  style={{
-                    background: 'var(--bg)',
-                    color: 'var(--text)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 6,
-                    padding: '4px 8px',
-                    fontSize: 13,
-                  }}
-                >
-                  {t.label}
-                </span>
-              ))}
+              {ntTracks.map((t, i) => {
+                const active = selectedChapter?.bookId === t.bookId && selectedChapter?.chapter === t.chapter
+                return (
+                  <span
+                    key={`nt-${t.bookId}-${t.chapter}-${i}`}
+                    onClick={() => setSelectedChapter({ bookId: t.bookId, chapter: t.chapter, label: t.label })}
+                    style={{
+                      background: active ? 'var(--primary)' : 'var(--bg)',
+                      color: active ? 'white' : 'var(--text)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 6,
+                      padding: '4px 8px',
+                      fontSize: 13,
+                      cursor: 'pointer',
+                    }}
+                    title={labels.read}
+                  >
+                    {t.label}
+                  </span>
+                )
+              })}
             </div>
           </div>
         )}
       </div>
 
+      {/* Start Reading (Audio-Playlist) */}
       {!started ? (
         <button
           onClick={() => setStarted(true)}
@@ -181,18 +203,32 @@ export function DayReading({
             fontSize: 15,
             fontWeight: 600,
             cursor: 'pointer',
+            marginBottom: 16,
           }}
         >
           ▶ {labels.start}
         </button>
       ) : (
-        <BibleAudioPlayer
+        <div style={{ marginBottom: 16 }}>
+          <BibleAudioPlayer
+            lang={lang}
+            tracks={tracks}
+            onAllEnded={() => {
+              onAllRead()
+            }}
+            autoPlay
+          />
+        </div>
+      )}
+
+      {/* Kapiteltext (Verse mit Markieren & Kopieren) */}
+      {selectedChapter && (
+        <ChapterText
           lang={lang}
-          tracks={tracks}
-          onAllEnded={() => {
-            onAllRead()
-          }}
-          autoPlay
+          bookId={selectedChapter.bookId}
+          chapter={selectedChapter.chapter}
+          bookLabel={selectedChapter.label}
+          userId={userId}
         />
       )}
 

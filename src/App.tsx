@@ -302,6 +302,7 @@ function App() {
             ot={row.ot}
             nt={row.nt}
             isDone={doneDays.has(selectedDay)}
+            userId={user?.id ?? null}
             onAllRead={() => {
               toggleDay(selectedDay)
               setSelectedDay(null)
@@ -337,7 +338,6 @@ function App() {
             ))}
           </select>
 
-          {/* Install-Button + Theme-Umschalter */}
           <div style={{ display: 'flex', gap: 4 }}>
             <InstallPWA lang={lang} />
             {(['system', 'light', 'dark'] as const).map(m => (
