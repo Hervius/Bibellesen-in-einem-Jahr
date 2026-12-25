@@ -1,22 +1,14 @@
+import { LegalPageLayout } from './LegalPageLayout'
+
 export function ContactPage({ lang }: { lang: 'de' | 'fr' | 'en' }) {
   const t = {
-    de: {
-      title: 'Kontakt',
-      body: 'Schreib uns eine E-Mail oder kontaktiere uns über LinkedIn:',
-    },
-    fr: {
-      title: 'Contact',
-      body: 'Écrivez-nous un e-mail ou contactez-nous via LinkedIn :',
-    },
-    en: {
-      title: 'Contact',
-      body: 'Send us an email or contact us via LinkedIn:',
-    },
+    de: { title: 'Kontakt', body: 'Schreib uns eine E-Mail oder kontaktiere uns über LinkedIn:' },
+    fr: { title: 'Contact', body: 'Écrivez-nous un e-mail ou contactez-nous via LinkedIn :' },
+    en: { title: 'Contact', body: 'Send us an email or contact us via LinkedIn:' },
   }[lang]
 
   return (
-    <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
-      <h2>{t.title}</h2>
+    <LegalPageLayout lang={lang} title={t.title}>
       <p>{t.body}</p>
       <p>
         <a href="mailto:hervemayo007@gmail.com" style={{ color: 'var(--primary)' }}>
@@ -33,6 +25,6 @@ export function ContactPage({ lang }: { lang: 'de' | 'fr' | 'en' }) {
           LinkedIn
         </a>
       </p>
-    </div>
+    </LegalPageLayout>
   )
 }

@@ -1,3 +1,5 @@
+import { LegalPageLayout } from './LegalPageLayout'
+
 export function AboutPage({ lang }: { lang: 'de' | 'fr' | 'en' }) {
   const t = {
     de: {
@@ -15,9 +17,8 @@ export function AboutPage({ lang }: { lang: 'de' | 'fr' | 'en' }) {
   }[lang]
 
   return (
-    <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
-      <h2>{t.title}</h2>
+    <LegalPageLayout lang={lang} title={t.title}>
       <p>{t.body}</p>
-    </div>
+    </LegalPageLayout>
   )
 }
