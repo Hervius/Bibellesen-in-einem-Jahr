@@ -3,7 +3,6 @@ import { BibleAudioPlayer, BOOKS, type AudioTrack } from './BibleAudioPlayer'
 
 interface DayReadingProps {
   lang: 'de' | 'fr' | 'en'
-  //year: number
   day: number
   dateLabel: string
   ot: { de: string; fr: string; en: string } | null
@@ -33,7 +32,6 @@ const BOOK_ID_MAP: Record<string, string> = {
   '2 John': '2JN', '3 John': '3JN', 'Jude': 'JUD', 'Revelation': 'REV'
 }
 
-// Buchname in der gewünschten Sprache aus BOOKS ableiten
 function bookNameForLang(bookId: string, lang: 'de' | 'fr' | 'en'): string {
   const b = BOOKS.find(x => x.id === bookId)
   if (!b) return bookId
@@ -133,7 +131,9 @@ export function DayReading({
                 <span
                   key={`ot-${t.bookId}-${t.chapter}-${i}`}
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--bg)',
+                    color: 'var(--text)',
+                    border: '1px solid var(--border)',
                     borderRadius: 6,
                     padding: '4px 8px',
                     fontSize: 13,
@@ -153,7 +153,9 @@ export function DayReading({
                 <span
                   key={`nt-${t.bookId}-${t.chapter}-${i}`}
                   style={{
-                    background: '#f1f5f9',
+                    background: 'var(--bg)',
+                    color: 'var(--text)',
+                    border: '1px solid var(--border)',
                     borderRadius: 6,
                     padding: '4px 8px',
                     fontSize: 13,
