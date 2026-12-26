@@ -108,9 +108,14 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
   if (loading) return <div style={{ padding: 12 }}>Lade Kapitel …</div>
   if (error) return <div style={{ padding: 12, color: '#c00' }}>{error}</div>
 
+  // Kapitelnummer nicht doppelt anzeigen, falls bookLabel sie schon enthält
+  const heading = bookLabel.endsWith(` ${chapter}`)
+    ? bookLabel
+    : `${bookLabel} ${chapter}`
+
   return (
     <div style={{ marginTop: 16 }}>
-      <h3 style={{ margin: '0 0 8px 0' }}>{bookLabel} {chapter}</h3>
+      <h3 style={{ margin: '0 0 8px 0' }}>{heading}</h3>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {verses.map(v => {
           const colorKey = highlights[v.number]
@@ -118,7 +123,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
 
           return (
             <div key={v.number} style={{ display: 'flex', flexDirection: 'column' }}>
-              {/* Obere Zeile: Versnummer + Tools (Farbe, Kopieren) */}
               <div
                 style={{
                   display: 'flex',
@@ -145,7 +149,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
                   📋
                 </button>
 
-                {/* Farbauswahl: erscheint in der oberen Zeile */}
                 {showColorsFor === v.number && (
                   <div style={{ display: 'flex', gap: 4, marginLeft: 4 }}>
                     {COLORS.map(c => (
@@ -167,7 +170,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
                 )}
               </div>
 
-              {/* Textzeile – bleibt stabil, egal ob Farbauswahl offen */}
               <div
                 style={{
                   padding: '4px 6px',
