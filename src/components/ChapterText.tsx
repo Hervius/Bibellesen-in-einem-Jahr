@@ -45,7 +45,6 @@ function parseVersesFromHtml(html: string): { number: number; text: string }[] {
     const num = Number(numAttr)
     if (isNaN(num)) return
 
-    // Den reinen Text extrahieren – die Versnummer (yv-vlbl) entfernen
     const clone = span.cloneNode(true) as HTMLElement
     const label = clone.querySelector('.yv-vlbl')
     if (label) label.remove()
@@ -63,6 +62,7 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showColorsFor, setShowColorsFor] = useState<number | null>(null)
+  const [attribution, setAttribution] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -79,7 +79,10 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
         })
 
         const parsed = parseVersesFromHtml(display.html)
-        if (!cancelled) setVerses(parsed)
+        if (!cancelled) {
+          setVerses(parsed)
+          setAttribution(display.attribution?.text ?? null)
+        }
       } catch (e: any) {
         if (!cancelled) setError('Text konnte nicht geladen werden: ' + (e?.message ?? e))
       } finally {
@@ -213,6 +216,12 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
           )
         })}
       </div>
+
+      {attribution && (
+        <div style={{ marginTop: 12, fontSize: 11, color: 'var(--text-muted)' }}>
+          {attribution}
+        </div>
+      )}
     </div>
   )
 }
