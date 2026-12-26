@@ -108,7 +108,7 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
       })
   }, [userId, bookId, chapter])
 
-  async function toggleHighlight(verse: number, color: string) {
+  async function toggleHighlight(verse: number, text: string, color: string) {
     if (!userId) return
     const current = highlights[verse]
     if (current === color) {
@@ -126,6 +126,7 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
           chapter,
           verse,
           color,
+          verse_text: text,
         }, { onConflict: 'user_id,book_id,chapter,verse' })
       setHighlights(prev => ({ ...prev, [verse]: color }))
     }
@@ -185,7 +186,7 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
                     {COLORS.map(c => (
                       <button
                         key={c.key}
-                        onClick={() => toggleHighlight(v.number, c.key)}
+                        onClick={() => toggleHighlight(v.number, v.text, c.key)}
                         style={{
                           width: 20,
                           height: 20,

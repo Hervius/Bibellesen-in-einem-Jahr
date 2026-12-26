@@ -15,6 +15,7 @@ interface Highlight {
   chapter: number
   verse: number
   color: string
+  verse_text: string | null
 }
 
 interface MyHighlightsProps {
@@ -43,7 +44,7 @@ export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
     }
     supabase
       .from('verse_highlights')
-      .select('book_id, chapter, verse, color')
+      .select('book_id, chapter, verse, color, verse_text')
       .eq('user_id', userId)
       .order('book_id')
       .order('chapter')
@@ -55,7 +56,6 @@ export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
       })
   }, [userId])
 
-  // Gruppieren nach book_id + chapter
   const grouped = highlights.reduce<Record<string, Highlight[]>>((acc, h) => {
     const key = `${h.book_id}.${h.chapter}`
     if (!acc[key]) acc[key] = []
@@ -114,7 +114,7 @@ export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
                   key={`${h.book_id}-${h.chapter}-${h.verse}`}
                   style={{
                     display: 'flex',
-                    alignItems: 'center',
+                    alignItems: 'flex-start',
                     gap: 8,
                     padding: '6px 8px',
                     borderRadius: 6,
@@ -123,7 +123,7 @@ export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
                   }}
                 >
                   <span style={{ fontWeight: 700, minWidth: 30 }}>{h.verse}.</span>
-                  <span style={{ fontSize: 13 }}>{h.color}</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.5 }}>{h.verse_text || ''}</span>
                 </div>
               ))}
             </div>
