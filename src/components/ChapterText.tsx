@@ -61,7 +61,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
     return () => { cancelled = true }
   }, [lang, bookId, chapter])
 
-  // Highlights laden
   useEffect(() => {
     if (!userId) { setHighlights({}); return }
     supabase
@@ -81,7 +80,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
     if (!userId) return
     const current = highlights[verse]
     if (current === color) {
-      // entfernen
       await supabase
         .from('verse_highlights')
         .delete()
@@ -113,57 +111,74 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
   return (
     <div style={{ marginTop: 16 }}>
       <h3 style={{ margin: '0 0 8px 0' }}>{bookLabel} {chapter}</h3>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {verses.map(v => {
           const colorKey = highlights[v.number]
           const colorHex = COLORS.find(c => c.key === colorKey)?.hex
+
           return (
-            <div
-              key={v.number}
-              style={{
-                display: 'flex',
-                gap: 8,
-                padding: '4px 6px',
-                background: colorHex || 'transparent',
-                borderRadius: 6,
-                color: colorHex ? '#1f2937' : 'var(--text)',
-              }}
-            >
-              <span style={{ fontWeight: 700, minWidth: 24 }}>{v.number}.</span>
-              <span style={{ flex: 1 }}>{v.text}</span>
-              <button
-                onClick={() => setShowColorsFor(showColorsFor === v.number ? null : v.number)}
-                style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }}
-                title="Markieren"
+            <div key={v.number} style={{ display: 'flex', flexDirection: 'column' }}>
+              {/* Obere Zeile: Versnummer + Tools (Farbe, Kopieren) */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  marginBottom: 4,
+                }}
               >
-                🎨
-              </button>
-              <button
-                onClick={() => copyVerse(v)}
-                style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }}
-                title="Kopieren"
+                <span style={{ fontWeight: 700, minWidth: 24 }}>{v.number}.</span>
+
+                <button
+                  onClick={() => setShowColorsFor(showColorsFor === v.number ? null : v.number)}
+                  style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }}
+                  title="Markieren"
+                >
+                  🎨
+                </button>
+
+                <button
+                  onClick={() => copyVerse(v)}
+                  style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }}
+                  title="Kopieren"
+                >
+                  📋
+                </button>
+
+                {/* Farbauswahl: erscheint in der oberen Zeile */}
+                {showColorsFor === v.number && (
+                  <div style={{ display: 'flex', gap: 4, marginLeft: 4 }}>
+                    {COLORS.map(c => (
+                      <button
+                        key={c.key}
+                        onClick={() => toggleHighlight(v.number, c.key)}
+                        style={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: '50%',
+                          background: c.hex,
+                          border: colorKey === c.key ? '2px solid var(--primary)' : '1px solid #999',
+                          cursor: 'pointer',
+                        }}
+                        title={c.label}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Textzeile – bleibt stabil, egal ob Farbauswahl offen */}
+              <div
+                style={{
+                  padding: '4px 6px',
+                  background: colorHex || 'transparent',
+                  borderRadius: 6,
+                  color: colorHex ? '#1f2937' : 'var(--text)',
+                  lineHeight: 1.5,
+                }}
               >
-                📋
-              </button>
-              {showColorsFor === v.number && (
-                <div style={{ display: 'flex', gap: 4 }}>
-                  {COLORS.map(c => (
-                    <button
-                      key={c.key}
-                      onClick={() => toggleHighlight(v.number, c.key)}
-                      style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: '50%',
-                        background: c.hex,
-                        border: '1px solid #999',
-                        cursor: 'pointer',
-                      }}
-                      title={c.label}
-                    />
-                  ))}
-                </div>
-              )}
+                {v.text}
+              </div>
             </div>
           )
         })}

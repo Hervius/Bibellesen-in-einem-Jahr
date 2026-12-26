@@ -19,7 +19,7 @@ const BOOK_ID_MAP: Record<string, string> = {
   'Deuteronomy': 'DEU', 'Joshua': 'JOS', 'Judges': 'JDG', 'Ruth': 'RUT',
   '1 Samuel': '1SA', '2 Samuel': '2SA', '1 Kings': '1KI', '2 Kings': '2KI',
   '1 Chronicles': '1CH', '2 Chronicles': '2CH', 'Ezra': 'EZR', 'Nehemiah': 'NEH',
-  'Esther': 'EST', 'Job': 'JOB', 'Psalm': 'PSA', 'Proverbs': 'PRO',
+  'Esther': 'EST', 'Job': 'JOB', 'Psalm': 'PSA', 'Psalms': 'PSA', 'Proverbs': 'PRO',
   'Ecclesiastes': 'ECC', 'Song of Songs': 'SNG', 'Isaiah': 'ISA', 'Jeremiah': 'JER',
   'Lamentations': 'LAM', 'Ezekiel': 'EZK', 'Daniel': 'DAN', 'Hosea': 'HOS',
   'Joel': 'JOL', 'Amos': 'AMO', 'Obadiah': 'OBA', 'Jonah': 'JON',
@@ -41,24 +41,57 @@ function bookNameForLang(bookId: string, lang: 'de' | 'fr' | 'en'): string {
   return b.name[lang] ?? b.name.en
 }
 
+/**
+ * Parst einen Lesungstext wie:
+ *  - "1. Chronik 19 · Psalm 20; 65-67; 69-70"
+ *  - "1. Samuel 18-19 · Psalm 11; 57"
+ *  - "Esdras 7-10"
+ * und liefert eine Liste von { bookId, chapter, label }.
+ *
+ * Wichtig: Wenn ein Teil keinen Buchnamen hat (z. B. "65-67"),
+ * wird der Buchname des vorherigen Teils geerbt.
+ */
 function parseReading(reading: string | null, lang: 'de' | 'fr' | 'en'): AudioTrack[] {
   if (!reading) return []
   const result: AudioTrack[] = []
+
+  // Teile an "·", ";", "," – aber Kapitelbereiche wie "65-67" bleiben zusammen
   const parts = reading.split(/[·;]/).map(s => s.trim()).filter(Boolean)
 
+  let lastBookName: string | null = null
+  let lastBookId: string | null = null
+
   for (const part of parts) {
+    // Versuch: "Buch Kapitel(-Kapitel)?"
     const m = part.match(/^(.+?)\s+(\d+)(?:-(\d+))?/)
-    if (!m) continue
-    const bookName = m[1].trim()
-    const start = Number(m[2])
-    const end = m[3] ? Number(m[3]) : start
-    const bookId = BOOK_ID_MAP[bookName]
-    if (!bookId) continue
-    const localizedBook = bookNameForLang(bookId, lang)
-    for (let c = start; c <= end; c++) {
-      result.push({ bookId, chapter: c, label: `${localizedBook} ${c}` })
+    if (m) {
+      const bookName = m[1].trim()
+      const bookId = BOOK_ID_MAP[bookName]
+      if (!bookId) continue
+
+      lastBookName = bookName
+      lastBookId = bookId
+
+      const start = Number(m[2])
+      const end = m[3] ? Number(m[3]) : start
+      const localizedBook = bookNameForLang(bookId, lang)
+      for (let c = start; c <= end; c++) {
+        result.push({ bookId, chapter: c, label: `${localizedBook} ${c}` })
+      }
+    } else {
+      // Kein Buchname – z. B. "65-67" oder "69-70"
+      const r = part.match(/^(\d+)(?:-(\d+))?/)
+      if (r && lastBookId && lastBookName) {
+        const start = Number(r[1])
+        const end = r[2] ? Number(r[2]) : start
+        const localizedBook = bookNameForLang(lastBookId, lang)
+        for (let c = start; c <= end; c++) {
+          result.push({ bookId: lastBookId, chapter: c, label: `${localizedBook} ${c}` })
+        }
+      }
     }
   }
+
   return result
 }
 
@@ -128,7 +161,6 @@ export function DayReading({
       <h2 style={{ margin: '0 0 4px 0' }}>{labels.title}</h2>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>{dateLabel}</div>
 
-      {/* AT-Chips */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
         {otTracks.length > 0 && (
           <div>
@@ -159,7 +191,6 @@ export function DayReading({
           </div>
         )}
 
-        {/* NT-Chips */}
         {ntTracks.length > 0 && (
           <div>
             <strong style={{ fontSize: 13, color: 'var(--text-muted)' }}>{labels.nt}</strong>
@@ -190,7 +221,6 @@ export function DayReading({
         )}
       </div>
 
-      {/* Start Reading (Audio-Playlist) */}
       {!started ? (
         <button
           onClick={() => setStarted(true)}
@@ -221,7 +251,6 @@ export function DayReading({
         </div>
       )}
 
-      {/* Kapiteltext (Verse mit Markieren & Kopieren) */}
       {selectedChapter && (
         <ChapterText
           lang={lang}
