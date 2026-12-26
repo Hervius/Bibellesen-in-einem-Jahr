@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { ApiClient, BibleClient } from '@youversion/platform-core'
 
-const API_BASE = 'https://bible.helloao.org/api'
+const apiClient = new ApiClient({ appKey: import.meta.env.VITE_YOUVERSION_APP_KEY })
+const bibleClient = new BibleClient(apiClient)
 
-const TRANSLATIONS: Record<'de' | 'fr' | 'en', string> = {
-  de: 'deu_sch',
-  fr: 'fra_lsg',
-  en: 'BSB',
+// Version-IDs: DE = HFA (73), FR = LSG (93), EN = NIV (111)
+const VERSION_IDS: Record<'de' | 'fr' | 'en', number> = {
+  de: 73,   // Hoffnung für Alle
+  fr: 93,   // Bible Segond 1910 (LSG)
+  en: 111,  // New International Version 2011 (NIV)
 }
 
 const COLORS: { key: string; label: string; hex: string }[] = [
@@ -25,6 +28,35 @@ interface Props {
   userId: string | null
 }
 
+/**
+ * Parst YouVersion-HTML in Verse.
+ * Die API liefert: <span class="yv-v" v="1"><span class="yv-vlbl">1 </span>Text...</span>
+ */
+function parseVersesFromHtml(html: string): { number: number; text: string }[] {
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(html, 'text/html')
+
+  const verseSpans = doc.querySelectorAll('span.yv-v')
+  const verses: { number: number; text: string }[] = []
+
+  verseSpans.forEach(span => {
+    const numAttr = span.getAttribute('v')
+    if (!numAttr) return
+    const num = Number(numAttr)
+    if (isNaN(num)) return
+
+    // Den reinen Text extrahieren – die Versnummer (yv-vlbl) entfernen
+    const clone = span.cloneNode(true) as HTMLElement
+    const label = clone.querySelector('.yv-vlbl')
+    if (label) label.remove()
+
+    const text = clone.textContent?.replace(/\s+/g, ' ').trim() || ''
+    if (text) verses.push({ number: num, text })
+  })
+
+  return verses
+}
+
 export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props) {
   const [verses, setVerses] = useState<{ number: number; text: string }[]>([])
   const [highlights, setHighlights] = useState<Record<number, string>>({})
@@ -38,21 +70,18 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
       setLoading(true)
       setError(null)
       try {
-        const res = await fetch(`${API_BASE}/${TRANSLATIONS[lang]}/${bookId}/${chapter}.json`)
-        if (!res.ok) throw new Error('HTTP ' + res.status)
-        const data = await res.json()
-        const content = data?.chapter?.content || []
-        const vs = content
-          .filter((c: any) => c.type === 'verse' && c.content)
-          .map((c: any) => ({
-            number: c.number,
-            text: c.content
-              .map((p: any) => (typeof p === 'string' ? p : p?.text || ''))
-              .join(''),
-          }))
-        if (!cancelled) setVerses(vs)
+        const versionId = VERSION_IDS[lang]
+        const display = await bibleClient.getPassageDisplay({
+          versionId,
+          passageId: `${bookId}.${chapter}`,
+          includeHeadings: false,
+          includeNotes: false,
+        })
+
+        const parsed = parseVersesFromHtml(display.html)
+        if (!cancelled) setVerses(parsed)
       } catch (e: any) {
-        if (!cancelled) setError('Text konnte nicht geladen werden: ' + e.message)
+        if (!cancelled) setError('Text konnte nicht geladen werden: ' + (e?.message ?? e))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -108,7 +137,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
   if (loading) return <div style={{ padding: 12 }}>Lade Kapitel …</div>
   if (error) return <div style={{ padding: 12, color: '#c00' }}>{error}</div>
 
-  // Kapitelnummer nicht doppelt anzeigen, falls bookLabel sie schon enthält
   const heading = bookLabel.endsWith(` ${chapter}`)
     ? bookLabel
     : `${bookLabel} ${chapter}`
