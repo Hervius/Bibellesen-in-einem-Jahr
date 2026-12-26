@@ -19,6 +19,7 @@ import { FounderPage } from './components/FounderPage'
 import { PrivacyPage } from './components/PrivacyPage'
 import { ContactPage } from './components/ContactPage'
 import { ImprintPage } from './components/ImprintPage'
+import { MyHighlights } from './components/MyHighlights'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -229,9 +230,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
   }
 
   const t = translations[lang]
@@ -279,6 +280,17 @@ function App() {
   if (path === '/privacy') return <PrivacyPage lang={lang} />
   if (path === '/contact') return <ContactPage lang={lang} />
   if (path === '/imprint') return <ImprintPage lang={lang} />
+  if (path === '/highlights') {
+    return (
+      <div className="app-container">
+        <MyHighlights
+          lang={lang}
+          userId={user?.id ?? null}
+          onBack={() => { window.location.href = '/' }}
+        />
+      </div>
+    )
+  }
   if (path === '/update-password') {
     return (
       <div className="app-container">
@@ -353,6 +365,8 @@ function App() {
           </div>
         </div>
       </header>
+
+      <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
 
       {ENABLE_LOGIN && (
         <div className="card auth-box">
