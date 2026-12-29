@@ -4,7 +4,6 @@ import { exportMonthPdf, exportMonthExcel, type ExportRow } from './lib/exportMo
 import { useAuth } from './lib/useAuth'
 import { supabase } from './lib/supabase'
 import { Dashboard } from './components/Dashboard'
-import { BibleAudioPlayer, BOOKS } from './components/BibleAudioPlayer'
 import { MonthOverview } from './components/MonthOverview'
 import { ProfileEditor } from './components/ProfileEditor'
 import { WordOfDay } from './components/WordOfDay'
@@ -53,9 +52,6 @@ function App() {
 
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
   const [noteDays, setNoteDays] = useState<Set<number>>(new Set())
-
-  const [audioBook, setAudioBook] = useState('GEN')
-  const [audioChapter, setAudioChapter] = useState(1)
 
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null)
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
@@ -225,11 +221,6 @@ function App() {
 
   const t = translations[lang]
 
-  const getBookName = (b: { id: string; name: string | { de: string; fr: string; en: string } }) => {
-    if (typeof b.name === 'string') return b.name
-    return b.name[lang] ?? b.name.en
-  }
-
   const handleExport = async (type: 'pdf' | 'excel') => {
     setExporting(type)
     try {
@@ -367,12 +358,10 @@ function App() {
             </div>
           </div>
 
-          {/* Wort des Tages */}
           <div className="card">
             <WordOfDay year={year} lang={lang} />
           </div>
 
-          {/* Community-Ranking */}
           {user && (
             <div className="card">
               <Dashboard key={dashboardRefreshKey} year={year} totalDays={readingDaysInYear} currentUserId={user.id} />
