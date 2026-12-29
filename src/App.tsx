@@ -53,7 +53,6 @@ function App() {
 
   const [doneDays, setDoneDays] = useState<Set<number>>(new Set())
   const [noteDays, setNoteDays] = useState<Set<number>>(new Set())
-  const [devotion, setDevotion] = useState<{ verse: string, thought: string } | null>(null)
 
   const [audioBook, setAudioBook] = useState('GEN')
   const [audioChapter, setAudioChapter] = useState(1)
@@ -67,7 +66,6 @@ function App() {
     return (localStorage.getItem('theme-mode') as any) || 'system'
   })
 
-  // Bottom-Navigation: aktiver Tab
   const [activeTab, setActiveTab] = useState<'home' | 'read' | 'highlights' | 'profile'>('home')
 
   useEffect(() => {
@@ -187,19 +185,6 @@ function App() {
     return tempRows
   }, [year])
 
-  useEffect(() => {
-    const start = new Date(year, 0, 0)
-    const diff = new Date().getTime() - start.getTime()
-    const currentDay = Math.floor(diff / (1000 * 60 * 60 * 24))
-
-    if (isCurrentYear && currentDay > 0 && currentDay <= 366) {
-      supabase.from('daily_devotions').select('verse, thought').eq('day', currentDay).single()
-        .then(({ data }) => { if (data) setDevotion(data) })
-    } else {
-      setDevotion(null)
-    }
-  }, [year, isCurrentYear])
-
   const readingDaysInYear = rows.filter(r => !r.isSunday).length
   const doneCount = [...doneDays].filter(d => d <= rows.length && !rows.find(r => r.day === d)?.isSunday).length
   const percent = readingDaysInYear > 0 ? Math.round((doneCount / readingDaysInYear) * 100) : 0
@@ -233,9 +218,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', devotionTitle: 'Andacht für heute', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', devotionTitle: "Méditation du jour", loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', devotionTitle: 'Daily Devotion', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
   }
 
   const t = translations[lang]
@@ -286,11 +271,7 @@ function App() {
   if (path === '/highlights') {
     return (
       <div className="app-container">
-        <MyHighlights
-          lang={lang}
-          userId={user?.id ?? null}
-          onBack={() => { window.location.href = '/' }}
-        />
+        <MyHighlights lang={lang} userId={user?.id ?? null} />
       </div>
     )
   }
@@ -305,7 +286,7 @@ function App() {
     )
   }
 
-  // Tagesansicht (nur wenn Tab = read und Tag ausgewählt)
+  // Tagesansicht (Lesen-Tab + Tag ausgewählt)
   if (activeTab === 'read' && selectedMonth !== null && selectedDay !== null) {
     const row = rows.find(r => r.day === selectedDay)
     if (row) {
@@ -371,77 +352,9 @@ function App() {
         </div>
       </header>
 
-      {/* TAB: Start */}
+      {/* TAB: Start – nur Fortschritt, Audio, Ranking, Wort des Tages */}
       {activeTab === 'home' && (
         <>
-          <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
-
-          {ENABLE_LOGIN && (
-            <div className="card auth-box">
-              {user ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span>{t.loggedIn} <strong>{user.email}</strong></span>
-                  <button onClick={signOut} className="select-input" style={{ cursor: 'pointer' }}>{t.logout}</button>
-                </div>
-              ) : showForgotPassword ? (
-                <div style={{ width: '100%' }}>
-                  <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
-                    {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
-                  </p>
-                  <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
-                    <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
-                      {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
-                    </button>
-                    <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
-                      {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
-                    </button>
-                  </form>
-                </div>
-              ) : (
-                <div style={{ width: '100%' }}>
-                  <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
-                  <form onSubmit={handleAuth} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
-                    <input type="password" className="select-input" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} />
-                    <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
-                      {isRegistering ? t.register : t.login}
-                    </button>
-                    <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
-                      {isRegistering ? t.hasAccount : t.noAccount}
-                    </button>
-                    <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
-                      {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
-                    </button>
-                  </form>
-                  {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
-                </div>
-              )}
-            </div>
-          )}
-
-          {user && (
-            <ProfileEditor
-              userId={user.id}
-              lang={lang}
-              onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)}
-            />
-          )}
-
-          {devotion && (
-            <div className="card devotion-box">
-              <h3>{t.devotionTitle}</h3>
-              <p className="devotion-verse">{devotion.verse}</p>
-              <p style={{ margin: 0 }}>{devotion.thought}</p>
-            </div>
-          )}
-
-          {!user && (
-            <div style={{ backgroundColor: '#fef9c3', color: '#854d0e', padding: '12px', borderRadius: '8px', marginBottom: '15px', textAlign: 'center', fontWeight: 'bold' }}>
-              ⚠️ {t.loginToTrack}
-            </div>
-          )}
-
           <div className="card progress-container">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 'bold' }}>
               <span>{lang === 'de' ? 'Fortschritt' : lang === 'fr' ? 'Progression' : 'Progress'}</span>
@@ -485,7 +398,12 @@ function App() {
               <WordOfDay year={year} lang={lang} />
             </div>
           </div>
+        </>
+      )}
 
+      {/* TAB: Lesen – Monatsübersicht + Export */}
+      {activeTab === 'read' && (
+        <>
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <select className="select-input" value={exportMonth} onChange={(e) => setExportMonth(Number(e.target.value))}>
               {Array.from({ length: 12 }, (_, m) => m).map(m => <option key={m} value={m}>{getMonthName(m)}</option>)}
@@ -552,8 +470,8 @@ function App() {
                               <>
                                 <td data-label={t.ot}>
                                   <button
-                                    onClick={() => { setSelectedDay(row.day); setActiveTab('read') }}
-                                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline', padding: 0, font: 'inherit', textAlign: 'left' }}
+                                    onClick={() => { setSelectedDay(row.day) }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, font: 'inherit', textAlign: 'left' }}
                                     title="Start Reading"
                                   >
                                     {row.ot ? row.ot[lang] : '—'}
@@ -589,27 +507,16 @@ function App() {
         </>
       )}
 
-      {/* TAB: Lesen */}
-      {activeTab === 'read' && (
-        <div className="card" style={{ textAlign: 'center', padding: 24 }}>
-          <p style={{ color: 'var(--text-muted)' }}>
-            {lang === 'de' ? 'Wähle einen Tag in der Monatsübersicht, um zu lesen.' : lang === 'fr' ? 'Choisis un jour dans la vue mensuelle pour lire.' : 'Select a day in the monthly overview to read.'}
-          </p>
-          <button className="select-input" onClick={() => setActiveTab('home')} style={{ cursor: 'pointer' }}>
-            ← {lang === 'de' ? 'Zur Monatsübersicht' : lang === 'fr' ? 'Vers la vue mensuelle' : 'To monthly overview'}
-          </button>
-        </div>
-      )}
-
       {/* TAB: Markierungen */}
       {activeTab === 'highlights' && (
-        <MyHighlights lang={lang} userId={user?.id ?? null} onBack={() => setActiveTab('home')} />
+        <MyHighlights lang={lang} userId={user?.id ?? null} />
       )}
 
       {/* TAB: Profil */}
       {activeTab === 'profile' && (
         <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
           <h2 style={{ marginTop: 0 }}>{lang === 'de' ? 'Profil' : lang === 'fr' ? 'Profil' : 'Profile'}</h2>
+
           {user ? (
             <>
               <ProfileEditor userId={user.id} lang={lang} onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)} />
@@ -618,7 +525,46 @@ function App() {
               </button>
             </>
           ) : (
-            <p>{lang === 'de' ? 'Bitte melde dich an.' : lang === 'fr' ? 'Connecte-toi.' : 'Please sign in.'}</p>
+            <>
+              {ENABLE_LOGIN && (
+                <div className="auth-box">
+                  {showForgotPassword ? (
+                    <div style={{ width: '100%' }}>
+                      <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
+                        {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
+                      </p>
+                      <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                        <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                          {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
+                        </button>
+                        <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
+                          {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
+                        </button>
+                      </form>
+                    </div>
+                  ) : (
+                    <div style={{ width: '100%' }}>
+                      <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
+                      <form onSubmit={handleAuth} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                        <input type="password" className="select-input" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} />
+                        <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                          {isRegistering ? t.register : t.login}
+                        </button>
+                        <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
+                          {isRegistering ? t.hasAccount : t.noAccount}
+                        </button>
+                        <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13 }}>
+                          {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
+                        </button>
+                      </form>
+                      {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -627,7 +573,7 @@ function App() {
       <UpdatePrompt />
 
       <footer style={{ marginTop: '30px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
-        © {currentRealYear} <a href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'none' }}>MMpoka</a>
+        © {currentRealYear} <a href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>MMpoka</a>
       </footer>
 
       <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />

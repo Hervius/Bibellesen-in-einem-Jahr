@@ -266,6 +266,15 @@ button {
   cursor: pointer;
 }
 
+/* Links nicht unterstreichen */
+a {
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: none;
+}
+
 /* Mobile Anpassungen */
 @media (max-width: 768px) {
   .app-container { padding: 10px; padding-bottom: 96px; }

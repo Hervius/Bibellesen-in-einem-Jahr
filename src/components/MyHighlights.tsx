@@ -21,7 +21,7 @@ interface Highlight {
 interface MyHighlightsProps {
   lang: 'de' | 'fr' | 'en'
   userId: string | null
-  onBack: () => void
+  onBack?: () => void
 }
 
 function bookNameForLang(bookId: string, lang: 'de' | 'fr' | 'en'): string {
@@ -31,7 +31,7 @@ function bookNameForLang(bookId: string, lang: 'de' | 'fr' | 'en'): string {
   return b.name[lang] ?? b.name.en
 }
 
-export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
+export function MyHighlights({ lang, userId }: MyHighlightsProps) {
   const [highlights, setHighlights] = useState<Highlight[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -66,19 +66,16 @@ export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
   const labels = {
     de: {
       title: 'Meine Markierungen',
-      back: 'Zurück',
       empty: 'Noch keine Markierungen. Markiere Verse in einem Kapitel mit 🎨.',
       login: 'Bitte melde dich an, um deine Markierungen zu sehen.',
     },
     fr: {
       title: 'Mes surlignages',
-      back: 'Retour',
       empty: 'Aucun surlignage. Marque des versets dans un chapitre avec 🎨.',
       login: 'Connecte-toi pour voir tes surlignages.',
     },
     en: {
       title: 'My Highlights',
-      back: 'Back',
       empty: 'No highlights yet. Highlight verses in a chapter with 🎨.',
       login: 'Please sign in to see your highlights.',
     },
@@ -89,10 +86,6 @@ export function MyHighlights({ lang, userId, onBack }: MyHighlightsProps) {
 
   return (
     <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
-      <button className="select-input" onClick={onBack} style={{ cursor: 'pointer', marginBottom: 12 }}>
-        ← {labels.back}
-      </button>
-
       <h2 style={{ marginTop: 0 }}>{labels.title}</h2>
 
       {!userId && <div style={{ padding: 12 }}>{labels.login}</div>}
