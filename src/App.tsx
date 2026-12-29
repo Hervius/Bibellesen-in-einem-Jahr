@@ -20,11 +20,11 @@ import { PrivacyPage } from './components/PrivacyPage'
 import { ContactPage } from './components/ContactPage'
 import { ImprintPage } from './components/ImprintPage'
 import { MyHighlights } from './components/MyHighlights'
+import { BottomNav } from './components/BottomNav'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
 
-// Erweiterbar: neue Sprache einfach hier hinzufügen
 const LANGUAGES: { code: Lang; label: string }[] = [
   { code: 'de', label: 'Deutsch' },
   { code: 'fr', label: 'Français' },
@@ -66,6 +66,9 @@ function App() {
     if (typeof window === 'undefined') return 'system'
     return (localStorage.getItem('theme-mode') as any) || 'system'
   })
+
+  // Bottom-Navigation: aktiver Tab
+  const [activeTab, setActiveTab] = useState<'home' | 'read' | 'highlights' | 'profile'>('home')
 
   useEffect(() => {
     const root = document.documentElement
@@ -302,7 +305,8 @@ function App() {
     )
   }
 
-  if (selectedMonth !== null && selectedDay !== null) {
+  // Tagesansicht (nur wenn Tab = read und Tag ausgewählt)
+  if (activeTab === 'read' && selectedMonth !== null && selectedDay !== null) {
     const row = rows.find(r => r.day === selectedDay)
     if (row) {
       return (
@@ -321,6 +325,7 @@ function App() {
             }}
             onBack={() => setSelectedDay(null)}
           />
+          <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
         </div>
       )
     }
@@ -366,269 +371,256 @@ function App() {
         </div>
       </header>
 
-      <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
+      {/* TAB: Start */}
+      {activeTab === 'home' && (
+        <>
+          <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: '14px' }}>{t.hint}</p>
 
-      {ENABLE_LOGIN && (
-        <div className="card auth-box">
-          {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span>{t.loggedIn} <strong>{user.email}</strong></span>
-              <button onClick={signOut} className="select-input" style={{ cursor: 'pointer' }}>{t.logout}</button>
-            </div>
-          ) : showForgotPassword ? (
-            <div style={{ width: '100%' }}>
-              <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
-                {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
-              </p>
-              <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
-                <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
-                  {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
-                </button>
-                <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
-                  {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div style={{ width: '100%' }}>
-              <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
-              <form onSubmit={handleAuth} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
-                <input type="password" className="select-input" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} />
-                <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
-                  {isRegistering ? t.register : t.login}
-                </button>
-                <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
-                  {isRegistering ? t.hasAccount : t.noAccount}
-                </button>
-                <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
-                  {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
-                </button>
-              </form>
-              {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
+          {ENABLE_LOGIN && (
+            <div className="card auth-box">
+              {user ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span>{t.loggedIn} <strong>{user.email}</strong></span>
+                  <button onClick={signOut} className="select-input" style={{ cursor: 'pointer' }}>{t.logout}</button>
+                </div>
+              ) : showForgotPassword ? (
+                <div style={{ width: '100%' }}>
+                  <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
+                    {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
+                  </p>
+                  <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                    <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                      {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
+                    </button>
+                    <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
+                      {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <div style={{ width: '100%' }}>
+                  <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
+                  <form onSubmit={handleAuth} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                    <input type="password" className="select-input" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} />
+                    <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                      {isRegistering ? t.register : t.login}
+                    </button>
+                    <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}>
+                      {isRegistering ? t.hasAccount : t.noAccount}
+                    </button>
+                    <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
+                      {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
+                    </button>
+                  </form>
+                  {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {user && (
-        <ProfileEditor
-          userId={user.id}
-          lang={lang}
-          onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)}
-        />
-      )}
-
-      {devotion && (
-        <div className="card devotion-box">
-          <h3>{t.devotionTitle}</h3>
-          <p className="devotion-verse">{devotion.verse}</p>
-          <p style={{ margin: 0 }}>{devotion.thought}</p>
-        </div>
-      )}
-
-      {!user && (
-        <div style={{ backgroundColor: '#fef9c3', color: '#854d0e', padding: '12px', borderRadius: '8px', marginBottom: '15px', textAlign: 'center', fontWeight: 'bold' }}>
-          ⚠️ {t.loginToTrack}
-        </div>
-      )}
-
-      <div className="card progress-container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 'bold' }}>
-          <span>{lang === 'de' ? 'Fortschritt' : lang === 'fr' ? 'Progression' : 'Progress'}</span>
-          <span>{doneCount} / {readingDaysInYear} ({percent} %)</span>
-        </div>
-        <div className="progress-bar">
-          <div className="progress-fill" style={{ width: `${percent}%` }} />
-        </div>
-        <div className="streak-badge">
-          🔥 {t.streak}: {streak} {t.days}
-        </div>
-      </div>
-
-      <div
-        className="top-grid"
-        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 16 }}
-      >
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
-
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioBook}:</label>
-            <select
-              className="select-input"
-              value={audioBook}
-              onChange={(e) => { setAudioBook(e.target.value); setAudioChapter(1) }}
-            >
-              {BOOKS.map(b => (
-                <option key={b.id} value={b.id}>{getBookName(b)}</option>
-              ))}
-            </select>
-
-            <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioChapter}:</label>
-            <input
-              type="number"
-              className="select-input"
-              min={1}
-              max={150}
-              value={audioChapter}
-              onChange={(e) => setAudioChapter(Math.max(1, Number(e.target.value)))}
-              style={{ width: 80 }}
+          {user && (
+            <ProfileEditor
+              userId={user.id}
+              lang={lang}
+              onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)}
             />
+          )}
+
+          {devotion && (
+            <div className="card devotion-box">
+              <h3>{t.devotionTitle}</h3>
+              <p className="devotion-verse">{devotion.verse}</p>
+              <p style={{ margin: 0 }}>{devotion.thought}</p>
+            </div>
+          )}
+
+          {!user && (
+            <div style={{ backgroundColor: '#fef9c3', color: '#854d0e', padding: '12px', borderRadius: '8px', marginBottom: '15px', textAlign: 'center', fontWeight: 'bold' }}>
+              ⚠️ {t.loginToTrack}
+            </div>
+          )}
+
+          <div className="card progress-container">
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 'bold' }}>
+              <span>{lang === 'de' ? 'Fortschritt' : lang === 'fr' ? 'Progression' : 'Progress'}</span>
+              <span>{doneCount} / {readingDaysInYear} ({percent} %)</span>
+            </div>
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: `${percent}%` }} />
+            </div>
+            <div className="streak-badge">
+              🔥 {t.streak}: {streak} {t.days}
+            </div>
           </div>
 
-          <BibleAudioPlayer
-            lang={lang}
-            bookId={audioBook}
-            chapter={audioChapter}
-          />
-        </div>
+          <div
+            className="top-grid"
+            style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 16 }}
+          >
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioBook}:</label>
+                <select className="select-input" value={audioBook} onChange={(e) => { setAudioBook(e.target.value); setAudioChapter(1) }}>
+                  {BOOKS.map(b => (
+                    <option key={b.id} value={b.id}>{getBookName(b)}</option>
+                  ))}
+                </select>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioChapter}:</label>
+                <input type="number" className="select-input" min={1} max={150} value={audioChapter}
+                  onChange={(e) => setAudioChapter(Math.max(1, Number(e.target.value)))} style={{ width: 80 }} />
+              </div>
+              <BibleAudioPlayer lang={lang} bookId={audioBook} chapter={audioChapter} />
+            </div>
 
-        <div className="card">
-          {user && (
+            <div className="card">
+              {user && (
+                <>
+                  <Dashboard key={dashboardRefreshKey} year={year} totalDays={readingDaysInYear} currentUserId={user.id} />
+                  <hr style={{ margin: '12px 0', border: 'none', borderTop: '1px solid var(--border)' }} />
+                </>
+              )}
+              <WordOfDay year={year} lang={lang} />
+            </div>
+          </div>
+
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <select className="select-input" value={exportMonth} onChange={(e) => setExportMonth(Number(e.target.value))}>
+              {Array.from({ length: 12 }, (_, m) => m).map(m => <option key={m} value={m}>{getMonthName(m)}</option>)}
+            </select>
+            <button onClick={() => handleExport('pdf')} disabled={exporting !== null} className="select-input" style={{ backgroundColor: '#ef4444', color: 'white', border: 'none', cursor: 'pointer' }}>
+              {exporting === 'pdf' ? t.exportBusy : 'PDF'}
+            </button>
+            <button onClick={() => handleExport('excel')} disabled={exporting !== null} className="select-input" style={{ backgroundColor: '#22c55e', color: 'white', border: 'none', cursor: 'pointer' }}>
+              {exporting === 'excel' ? t.exportBusy : 'Excel'}
+            </button>
+          </div>
+
+          {selectedMonth === null ? (
+            <MonthOverview year={year} rows={rows} doneDays={doneDays} lang={lang} onSelectMonth={(m) => setSelectedMonth(m)} />
+          ) : (
             <>
-              <Dashboard
-                key={dashboardRefreshKey}
-                year={year}
-                totalDays={readingDaysInYear}
-                currentUserId={user.id}
-              />
-              <hr style={{ margin: '12px 0', border: 'none', borderTop: '1px solid var(--border)' }} />
+              <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 12 }}>
+                <button onClick={() => setSelectedMonth(null)} className="select-input" style={{ cursor: 'pointer' }}>
+                  ← {t.backToMonths}
+                </button>
+                <strong style={{ fontSize: 16 }}>
+                  {new Date(year, selectedMonth, 1).toLocaleDateString(
+                    lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE',
+                    { month: 'long', year: 'numeric' }
+                  )}
+                </strong>
+              </div>
+
+              <div className="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style={{ width: '60px', textAlign: 'center' }}>{t.tag}</th>
+                      <th style={{ width: '120px' }}>{t.datum}</th>
+                      <th>{t.ot}</th>
+                      <th>{t.nt}</th>
+                      <th style={{ width: '80px', textAlign: 'center' }}>{t.done}</th>
+                      <th style={{ width: '70px', textAlign: 'center' }}>{t.note}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows
+                      .filter(row => row.date.getMonth() === selectedMonth)
+                      .map((row) => {
+                        const isToday = isCurrentYear && row.date.getDate() === today.getDate() && row.date.getMonth() === today.getMonth()
+                        const isDone = doneDays.has(row.day)
+
+                        let rowClass = ''
+                        if (isToday) rowClass = 'row-today'
+                        else if (row.isSunday) rowClass = 'row-sunday'
+                        else if (isDone) rowClass = 'row-done'
+
+                        return (
+                          <tr key={row.day} className={rowClass}>
+                            <td data-label={t.tag} style={{ textAlign: 'center' }}>
+                              {row.day}
+                              {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#f59e0b', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
+                            </td>
+                            <td data-label={t.datum}>{getDateForDay(row.date)}</td>
+
+                            {row.isSunday ? (
+                              <td colSpan={2} data-label={t.ot}>{t.rest}</td>
+                            ) : (
+                              <>
+                                <td data-label={t.ot}>
+                                  <button
+                                    onClick={() => { setSelectedDay(row.day); setActiveTab('read') }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline', padding: 0, font: 'inherit', textAlign: 'left' }}
+                                    title="Start Reading"
+                                  >
+                                    {row.ot ? row.ot[lang] : '—'}
+                                  </button>
+                                </td>
+                                <td data-label={t.nt}>{row.nt ? row.nt[lang] : '—'}</td>
+                              </>
+                            )}
+
+                            <td data-label={t.done} style={{ textAlign: 'center' }}>
+                              {!row.isSunday && (
+                                <input type="checkbox" className="checkbox-input" checked={isDone}
+                                  onChange={() => toggleDay(row.day)} disabled={!user}
+                                  style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }} />
+                              )}
+                            </td>
+
+                            <td data-label={t.note} style={{ textAlign: 'center' }}>
+                              {!row.isSunday && user && (
+                                <DayNote userId={user.id} year={year} day={row.day} lang={lang}
+                                  hasNote={noteDays.has(row.day)}
+                                  onSaved={() => setNoteDays(prev => new Set(prev).add(row.day))} />
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
-          <WordOfDay year={year} lang={lang} />
-        </div>
-      </div>
-
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-        <select className="select-input" value={exportMonth} onChange={(e) => setExportMonth(Number(e.target.value))}>
-          {Array.from({ length: 12 }, (_, m) => m).map(m => <option key={m} value={m}>{getMonthName(m)}</option>)}
-        </select>
-        <button onClick={() => handleExport('pdf')} disabled={exporting !== null} className="select-input" style={{ backgroundColor: '#ef4444', color: 'white', border: 'none', cursor: 'pointer' }}>
-          {exporting === 'pdf' ? t.exportBusy : 'PDF'}
-        </button>
-        <button onClick={() => handleExport('excel')} disabled={exporting !== null} className="select-input" style={{ backgroundColor: '#22c55e', color: 'white', border: 'none', cursor: 'pointer' }}>
-          {exporting === 'excel' ? t.exportBusy : 'Excel'}
-        </button>
-      </div>
-
-      {selectedMonth === null ? (
-        <MonthOverview
-          year={year}
-          rows={rows}
-          doneDays={doneDays}
-          lang={lang}
-          onSelectMonth={(m) => setSelectedMonth(m)}
-        />
-      ) : (
-        <>
-          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 12 }}>
-            <button
-              onClick={() => setSelectedMonth(null)}
-              className="select-input"
-              style={{ cursor: 'pointer' }}
-            >
-              ← {t.backToMonths}
-            </button>
-            <strong style={{ fontSize: 16 }}>
-              {new Date(year, selectedMonth, 1).toLocaleDateString(
-                lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-US' : 'de-DE',
-                { month: 'long', year: 'numeric' }
-              )}
-            </strong>
-          </div>
-
-          <div className="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: '60px', textAlign: 'center' }}>{t.tag}</th>
-                  <th style={{ width: '120px' }}>{t.datum}</th>
-                  <th>{t.ot}</th>
-                  <th>{t.nt}</th>
-                  <th style={{ width: '80px', textAlign: 'center' }}>{t.done}</th>
-                  <th style={{ width: '70px', textAlign: 'center' }}>{t.note}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows
-                  .filter(row => row.date.getMonth() === selectedMonth)
-                  .map((row) => {
-                    const isToday = isCurrentYear && row.date.getDate() === today.getDate() && row.date.getMonth() === today.getMonth()
-                    const isDone = doneDays.has(row.day)
-
-                    let rowClass = ''
-                    if (isToday) rowClass = 'row-today'
-                    else if (row.isSunday) rowClass = 'row-sunday'
-                    else if (isDone) rowClass = 'row-done'
-
-                    return (
-                      <tr key={row.day} className={rowClass}>
-                        <td data-label={t.tag} style={{ textAlign: 'center' }}>
-                          {row.day}
-                          {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#f59e0b', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
-                        </td>
-                        <td data-label={t.datum}>{getDateForDay(row.date)}</td>
-
-                        {row.isSunday ? (
-                          <td colSpan={2} data-label={t.ot}>{t.rest}</td>
-                        ) : (
-                          <>
-                            <td data-label={t.ot}>
-                              <button
-                                onClick={() => { setSelectedDay(row.day) }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: 'var(--primary)',
-                                  cursor: 'pointer',
-                                  textDecoration: 'underline',
-                                  padding: 0,
-                                  font: 'inherit',
-                                  textAlign: 'left',
-                                }}
-                                title="Start Reading"
-                              >
-                                {row.ot ? row.ot[lang] : '—'}
-                              </button>
-                            </td>
-                            <td data-label={t.nt}>{row.nt ? row.nt[lang] : '—'}</td>
-                          </>
-                        )}
-
-                        <td data-label={t.done} style={{ textAlign: 'center' }}>
-                          {!row.isSunday && (
-                            <input
-                              type="checkbox"
-                              className="checkbox-input"
-                              checked={isDone}
-                              onChange={() => toggleDay(row.day)}
-                              disabled={!user}
-                              style={{ opacity: !user ? 0.3 : 1, cursor: !user ? 'not-allowed' : 'pointer' }}
-                            />
-                          )}
-                        </td>
-
-                        <td data-label={t.note} style={{ textAlign: 'center' }}>
-                          {!row.isSunday && user && (
-                            <DayNote
-                              userId={user.id}
-                              year={year}
-                              day={row.day}
-                              lang={lang}
-                              hasNote={noteDays.has(row.day)}
-                              onSaved={() => setNoteDays(prev => new Set(prev).add(row.day))}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-              </tbody>
-            </table>
-          </div>
         </>
+      )}
+
+      {/* TAB: Lesen */}
+      {activeTab === 'read' && (
+        <div className="card" style={{ textAlign: 'center', padding: 24 }}>
+          <p style={{ color: 'var(--text-muted)' }}>
+            {lang === 'de' ? 'Wähle einen Tag in der Monatsübersicht, um zu lesen.' : lang === 'fr' ? 'Choisis un jour dans la vue mensuelle pour lire.' : 'Select a day in the monthly overview to read.'}
+          </p>
+          <button className="select-input" onClick={() => setActiveTab('home')} style={{ cursor: 'pointer' }}>
+            ← {lang === 'de' ? 'Zur Monatsübersicht' : lang === 'fr' ? 'Vers la vue mensuelle' : 'To monthly overview'}
+          </button>
+        </div>
+      )}
+
+      {/* TAB: Markierungen */}
+      {activeTab === 'highlights' && (
+        <MyHighlights lang={lang} userId={user?.id ?? null} onBack={() => setActiveTab('home')} />
+      )}
+
+      {/* TAB: Profil */}
+      {activeTab === 'profile' && (
+        <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
+          <h2 style={{ marginTop: 0 }}>{lang === 'de' ? 'Profil' : lang === 'fr' ? 'Profil' : 'Profile'}</h2>
+          {user ? (
+            <>
+              <ProfileEditor userId={user.id} lang={lang} onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)} />
+              <button onClick={signOut} className="select-input" style={{ cursor: 'pointer', marginTop: 12 }}>
+                {t.logout}
+              </button>
+            </>
+          ) : (
+            <p>{lang === 'de' ? 'Bitte melde dich an.' : lang === 'fr' ? 'Connecte-toi.' : 'Please sign in.'}</p>
+          )}
+        </div>
       )}
 
       <LegalPages lang={lang} />
@@ -638,6 +630,7 @@ function App() {
         © {currentRealYear} <a href="https://www.linkedin.com/in/herv%C3%A9-roland-mpoka-mayo/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'none' }}>MMpoka</a>
       </footer>
 
+      <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
     </div>
   )
 }
