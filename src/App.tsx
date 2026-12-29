@@ -21,6 +21,7 @@ import { ContactPage } from './components/ContactPage'
 import { ImprintPage } from './components/ImprintPage'
 import { MyHighlights } from './components/MyHighlights'
 import { BottomNav } from './components/BottomNav'
+import { BibleBrowser } from './components/BibleBrowser'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -66,7 +67,7 @@ function App() {
     return (localStorage.getItem('theme-mode') as any) || 'system'
   })
 
-  const [activeTab, setActiveTab] = useState<'home' | 'read' | 'highlights' | 'profile'>('home')
+  const [activeTab, setActiveTab] = useState<'home' | 'read' | 'bible' | 'highlights' | 'profile'>('home')
 
   useEffect(() => {
     const root = document.documentElement
@@ -352,7 +353,7 @@ function App() {
         </div>
       </header>
 
-      {/* TAB: Start – nur Fortschritt, Audio, Ranking, Wort des Tages */}
+      {/* TAB: Start */}
       {activeTab === 'home' && (
         <>
           <div className="card progress-container">
@@ -401,7 +402,7 @@ function App() {
         </>
       )}
 
-      {/* TAB: Lesen – Monatsübersicht + Export */}
+      {/* TAB: Lesen */}
       {activeTab === 'read' && (
         <>
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -505,6 +506,11 @@ function App() {
             </>
           )}
         </>
+      )}
+
+      {/* TAB: Bibel (Buch/Kapitel wählen, lesen + hören) */}
+      {activeTab === 'bible' && (
+        <BibleBrowser lang={lang} userId={user?.id ?? null} />
       )}
 
       {/* TAB: Markierungen */}
