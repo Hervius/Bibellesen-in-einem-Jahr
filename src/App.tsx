@@ -15,7 +15,6 @@ import { InstallPWA } from './components/InstallPWA'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { LegalPages } from './components/LegalPages'
 import { AboutPage } from './components/AboutPage'
-import { FounderPage } from './components/FounderPage'
 import { PrivacyPage } from './components/PrivacyPage'
 import { ContactPage } from './components/ContactPage'
 import { ImprintPage } from './components/ImprintPage'
@@ -219,9 +218,9 @@ function App() {
   }
 
   const translations = {
-    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibelleseplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
-    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Plan de lecture', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
-    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Reading Plan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
+    de: { tag: 'Tag', datum: 'Datum', ot: 'AT', nt: 'NT', done: 'Gelesen', note: 'Notiz', title: 'Bibleplan', today: 'Heute', yearSelect: 'Jahr:', exportLabel: 'Export:', monthLabel: 'Monat:', exportBusy: 'Wird erstellt …', exportError: 'Der Export ist fehlgeschlagen.', rest: 'Ruhetag (Sonntag)', hint: 'Gelesen wird von Montag bis Samstag.', localHint: 'Bitte melde dich an, um deinen Fortschritt zu speichern.', login: 'Anmelden', register: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', noAccount: 'Noch kein Konto?', hasAccount: 'Schon ein Konto?', logout: 'Abmelden', loggedIn: 'Angemeldet als', streak: 'Aktuelle Serie', days: 'Tage in Folge', loginToTrack: 'Bitte melde dich an, um Häkchen zu setzen.', dashboardTitle: 'Fortschritt der Community', audioTitle: 'Audio-Bibel', audioBook: 'Buch', audioChapter: 'Kapitel', backToMonths: 'Zurück zur Monatsübersicht' },
+    fr: { tag: 'Jour', datum: 'Date', ot: 'AT', nt: 'NT', done: 'Lu', note: 'Note', title: 'Bibleplan', today: "Aujourd'hui", yearSelect: 'Année:', exportLabel: 'Export:', monthLabel: 'Mois:', exportBusy: 'Création …', exportError: "L'export a échoué.", rest: 'Jour de repos (dimanche)', hint: 'On lit du lundi au samedi.', localHint: 'Connectez-vous pour enregistrer votre progression.', login: 'Connexion', register: 'Créer un compte', email: 'E-mail', password: 'Mot de passe', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', logout: 'Déconnexion', loggedIn: 'Connecté en tant que', streak: 'Série actuelle', days: 'jours de suite', loginToTrack: 'Connectez-vous pour cocher des jours.', dashboardTitle: 'Progression de la communauté', audioTitle: 'Bible audio', audioBook: 'Livre', audioChapter: 'Chapitre', backToMonths: 'Retour à la vue mensuelle' },
+    en: { tag: 'Day', datum: 'Date', ot: 'OT', nt: 'NT', done: 'Read', note: 'Note', title: 'Bibleplan', today: 'Today', yearSelect: 'Year:', exportLabel: 'Export:', monthLabel: 'Month:', exportBusy: 'Creating …', exportError: 'The export failed.', rest: 'Rest day (Sunday)', hint: 'Read from Monday to Saturday.', localHint: 'Sign in to save your progress.', login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password', noAccount: 'No account yet?', hasAccount: 'Already have an account?', logout: 'Sign out', loggedIn: 'Signed in as', streak: 'Current streak', days: 'days in a row', loginToTrack: 'Please sign in to check off days.', dashboardTitle: 'Community Progress', audioTitle: 'Audio Bible', audioBook: 'Book', audioChapter: 'Chapter', backToMonths: 'Back to monthly overview' }
   }
 
   const t = translations[lang]
@@ -265,7 +264,6 @@ function App() {
 
   const path = typeof window !== 'undefined' ? window.location.pathname : ''
   if (path === '/about') return <AboutPage lang={lang} />
-  if (path === '/founder') return <FounderPage lang={lang} />
   if (path === '/privacy') return <PrivacyPage lang={lang} />
   if (path === '/contact') return <ContactPage lang={lang} />
   if (path === '/imprint') return <ImprintPage lang={lang} />
@@ -319,7 +317,7 @@ function App() {
       <header className="header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <img src="/logo.png" alt="Logo" style={{ height: '40px', width: 'auto' }} />
-          <h1>{t.title} {year}</h1>
+          <h1>{t.title}</h1>
         </div>
         <div className="controls">
           <select className="select-input" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedMonth(null); setSelectedDay(null) }}>
@@ -353,7 +351,7 @@ function App() {
         </div>
       </header>
 
-      {/* TAB: Start */}
+      {/* TAB: Start – Fortschritt, Wort des Tages, Community-Ranking */}
       {activeTab === 'home' && (
         <>
           <div className="card progress-container">
@@ -369,36 +367,17 @@ function App() {
             </div>
           </div>
 
-          <div
-            className="top-grid"
-            style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 16 }}
-          >
-            <div className="card">
-              <h3 style={{ marginTop: 0 }}>{t.audioTitle}</h3>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
-                <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioBook}:</label>
-                <select className="select-input" value={audioBook} onChange={(e) => { setAudioBook(e.target.value); setAudioChapter(1) }}>
-                  {BOOKS.map(b => (
-                    <option key={b.id} value={b.id}>{getBookName(b)}</option>
-                  ))}
-                </select>
-                <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t.audioChapter}:</label>
-                <input type="number" className="select-input" min={1} max={150} value={audioChapter}
-                  onChange={(e) => setAudioChapter(Math.max(1, Number(e.target.value)))} style={{ width: 80 }} />
-              </div>
-              <BibleAudioPlayer lang={lang} bookId={audioBook} chapter={audioChapter} />
-            </div>
-
-            <div className="card">
-              {user && (
-                <>
-                  <Dashboard key={dashboardRefreshKey} year={year} totalDays={readingDaysInYear} currentUserId={user.id} />
-                  <hr style={{ margin: '12px 0', border: 'none', borderTop: '1px solid var(--border)' }} />
-                </>
-              )}
-              <WordOfDay year={year} lang={lang} />
-            </div>
+          {/* Wort des Tages */}
+          <div className="card">
+            <WordOfDay year={year} lang={lang} />
           </div>
+
+          {/* Community-Ranking */}
+          {user && (
+            <div className="card">
+              <Dashboard key={dashboardRefreshKey} year={year} totalDays={readingDaysInYear} currentUserId={user.id} />
+            </div>
+          )}
         </>
       )}
 
@@ -508,7 +487,7 @@ function App() {
         </>
       )}
 
-      {/* TAB: Bibel (Buch/Kapitel wählen, lesen + hören) */}
+      {/* TAB: Bibel */}
       {activeTab === 'bible' && (
         <BibleBrowser lang={lang} userId={user?.id ?? null} />
       )}

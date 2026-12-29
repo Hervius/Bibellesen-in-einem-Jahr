@@ -36,8 +36,6 @@ export function LegalPages({ lang }: LegalPagesProps) {
       <span>·</span>
       <a href="/highlights" style={{ color: 'var(--primary)' }}>{pages.highlights}</a>
       <span>·</span>
-      <a href="/founder" style={{ color: 'var(--primary)' }}>{pages.founder}</a>
-      <span>·</span>
       <a href="/privacy" style={{ color: 'var(--primary)' }}>{pages.privacy}</a>
       <span>·</span>
       <a href="/contact" style={{ color: 'var(--primary)' }}>{pages.contact}</a>
