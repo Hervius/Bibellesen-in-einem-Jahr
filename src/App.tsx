@@ -20,6 +20,7 @@ import { ImprintPage } from './components/ImprintPage'
 import { MyHighlights } from './components/MyHighlights'
 import { BottomNav } from './components/BottomNav'
 import { BibleBrowser } from './components/BibleBrowser'
+import { SplashScreen } from './components/SplashScreen'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -551,6 +552,9 @@ function App() {
       </footer>
 
       <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
+
+      {/* Splash Screen – erscheint 2 Sekunden beim Start */}
+      <SplashScreen duration={2000} />
     </div>
   )
 }

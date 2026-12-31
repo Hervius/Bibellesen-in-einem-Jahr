@@ -9,14 +9,15 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: [
         'logo.png',
+        'splash.png',
         'favicon.ico',
         'favicon-16x16.png',
         'favicon-32x32.png',
         'apple-touch-icon.png',
       ],
       manifest: {
-        name: 'Bibelplan',
-        short_name: 'Bibelplan',
+        name: 'Bibleplan',
+        short_name: 'Bibleplan',
         description: 'Bibelleseplan mit Fortschritt, Audio-Bibel und Community',
         theme_color: '#f5a623',
         background_color: '#ffffff',
