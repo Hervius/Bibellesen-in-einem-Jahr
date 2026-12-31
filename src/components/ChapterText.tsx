@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { ApiClient, BibleClient } from '@youversion/platform-core'
+import { Highlighter, Copy, Check } from 'lucide-react'
 
 const apiClient = new ApiClient({ appKey: import.meta.env.VITE_YOUVERSION_APP_KEY })
 const bibleClient = new BibleClient(apiClient)
@@ -18,7 +19,7 @@ const ATTRIBUTION: Record<'de' | 'fr' | 'en', string> = {
 }
 
 const COLORS: { key: string; label: string; hex: string }[] = [
-  { key: 'yellow', label: 'Gelb', hex: '#fef08a' },
+  { key: 'yellow', label: 'Gelb', hex: '#fde68a' },
   { key: 'green', label: 'Grün', hex: '#bbf7d0' },
   { key: 'red', label: 'Rot', hex: '#fecaca' },
   { key: 'blue', label: 'Blau', hex: '#bfdbfe' },
@@ -59,6 +60,7 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showColorsFor, setShowColorsFor] = useState<number | null>(null)
+  const [copiedVerse, setCopiedVerse] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -72,12 +74,7 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
           `${bookId}.${chapter}`,
           'html'
         )
-
-        const html: string =
-          typeof passage?.content === 'string'
-            ? passage.content
-            : ''
-
+        const html: string = typeof passage?.content === 'string' ? passage.content : ''
         const parsed = parseVersesFromHtml(html)
         if (!cancelled) setVerses(parsed)
       } catch (e: any) {
@@ -130,45 +127,130 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
     setShowColorsFor(null)
   }
 
-  function copyVerse(v: { number: number; text: string }) {
+  async function copyVerse(v: { number: number; text: string }) {
     const txt = `${v.text} (${bookLabel} ${chapter}:${v.number})`
-    navigator.clipboard.writeText(txt)
+    try {
+      await navigator.clipboard.writeText(txt)
+      setCopiedVerse(v.number)
+      setTimeout(() => setCopiedVerse(null), 1500)
+    } catch {
+      // Fallback
+    }
   }
 
-  if (loading) return <div style={{ padding: 12 }}>Lade Kapitel …</div>
-  if (error) return <div style={{ padding: 12, color: '#c00' }}>{error}</div>
+  if (loading) return <div style={{ padding: 12, color: 'var(--text-muted)' }}>Kapitel wird geladen …</div>
+  if (error) return <div style={{ padding: 12, color: 'var(--accent-red, #c00)' }}>{error}</div>
 
   const heading = bookLabel.endsWith(` ${chapter}`)
     ? bookLabel
     : `${bookLabel} ${chapter}`
 
   return (
-    <div style={{ marginTop: 16 }}>
-      <h3 style={{ margin: '0 0 8px 0' }}>{heading}</h3>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ marginTop: 16, textAlign: 'left' }}>
+      <h3 style={{ margin: '0 0 12px 0', textAlign: 'left' }}>{heading}</h3>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
         {verses.map(v => {
           const colorKey = highlights[v.number]
           const colorHex = COLORS.find(c => c.key === colorKey)?.hex
+          const isCopied = copiedVerse === v.number
+          const isHighlighted = !!colorHex
+
           return (
-            <div key={v.number} style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <span style={{ fontWeight: 700, minWidth: 24 }}>{v.number}.</span>
-                <button onClick={() => setShowColorsFor(showColorsFor === v.number ? null : v.number)} style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }} title="Markieren">🎨</button>
-                <button onClick={() => copyVerse(v)} style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }} title="Kopieren">📋</button>
+            <div key={v.number} style={{ textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                <span
+                  style={{
+                    fontWeight: 700,
+                    minWidth: 26,
+                    fontFamily: 'Lora, Georgia, serif',
+                    color: 'var(--primary)',
+                    fontSize: 15,
+                  }}
+                >
+                  {v.number}
+                </span>
+
+                <button
+                  onClick={() => setShowColorsFor(showColorsFor === v.number ? null : v.number)}
+                  title="Markieren"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    color: colorKey ? 'var(--primary)' : 'var(--text-muted)',
+                    opacity: colorKey ? 1 : 0.6,
+                  }}
+                >
+                  <Highlighter size={15} strokeWidth={1.8} />
+                </button>
+
+                <button
+                  onClick={() => copyVerse(v)}
+                  title="Kopieren"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    color: isCopied ? 'var(--primary)' : 'var(--text-muted)',
+                    opacity: isCopied ? 1 : 0.6,
+                  }}
+                >
+                  {isCopied ? <Check size={15} strokeWidth={2} /> : <Copy size={15} strokeWidth={1.8} />}
+                </button>
+
                 {showColorsFor === v.number && (
-                  <div style={{ display: 'flex', gap: 4, marginLeft: 4 }}>
+                  <div style={{ display: 'flex', gap: 6, marginLeft: 4 }}>
                     {COLORS.map(c => (
-                      <button key={c.key} onClick={() => toggleHighlight(v.number, v.text, c.key)} style={{ width: 20, height: 20, borderRadius: '50%', background: c.hex, border: colorKey === c.key ? '2px solid var(--primary)' : '1px solid #999', cursor: 'pointer' }} title={c.label} />
+                      <button
+                        key={c.key}
+                        onClick={() => toggleHighlight(v.number, v.text, c.key)}
+                        title={c.label}
+                        style={{
+                          width: 16,
+                          height: 16,
+                          borderRadius: 4,
+                          background: c.hex,
+                          border: colorKey === c.key ? '2px solid var(--primary)' : '1px solid rgba(0,0,0,0.15)',
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      />
                     ))}
                   </div>
                 )}
               </div>
-              <div style={{ padding: '4px 6px', background: colorHex || 'transparent', borderRadius: 6, color: colorHex ? '#1f2937' : 'var(--text)', lineHeight: 1.5 }}>{v.text}</div>
+
+              <div
+                style={{
+                  fontFamily: 'Lora, Georgia, serif',
+                  fontSize: 16,
+                  lineHeight: 1.7,
+                  padding: isHighlighted ? '6px 10px' : '2px 0',
+                  borderRadius: 8,
+                  color: isHighlighted ? '#1c1917' : 'var(--text)',
+                  background: isHighlighted ? colorHex : 'transparent',
+                  transition: 'background 0.2s ease, padding 0.2s ease',
+                  textAlign: 'left',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  display: 'block',
+                }}
+              >
+                {v.text}
+              </div>
             </div>
           )
         })}
       </div>
-      <div style={{ marginTop: 12, fontSize: 11, color: 'var(--text-muted)' }}>{ATTRIBUTION[lang]}</div>
+
+      <div style={{ marginTop: 16, fontSize: 11, color: 'var(--text-muted)', textAlign: 'left' }}>
+        {ATTRIBUTION[lang]}
+      </div>
     </div>
   )
 }
