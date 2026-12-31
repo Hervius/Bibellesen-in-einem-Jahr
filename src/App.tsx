@@ -65,6 +65,14 @@ function App() {
 
   const [activeTab, setActiveTab] = useState<'home' | 'read' | 'bible' | 'highlights' | 'profile'>('home')
 
+  // Splash nur einmal beim ersten Laden
+  const [showSplash, setShowSplash] = useState(true)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 2000)
+    return () => clearTimeout(timer)
+  }, [])
+
   useEffect(() => {
     const root = document.documentElement
     const apply = () => {
@@ -295,7 +303,10 @@ function App() {
               toggleDay(selectedDay)
               setSelectedDay(null)
             }}
-            onBack={() => setSelectedDay(null)}
+            onBack={() => {
+              setSelectedDay(null)
+              setSelectedMonth(null)
+            }}
           />
           <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
         </div>
@@ -555,7 +566,8 @@ function App() {
 
       <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
 
-      <SplashScreen duration={2000} />
+      {/* Splash nur einmal beim ersten Laden */}
+      {showSplash && <SplashScreen duration={2000} />}
     </div>
   )
 }
