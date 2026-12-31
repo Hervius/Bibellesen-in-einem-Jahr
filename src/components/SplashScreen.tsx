@@ -30,20 +30,39 @@ export function SplashScreen({ duration = 2000 }: SplashScreenProps) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 16,
         zIndex: 9999,
         opacity: fading ? 0 : 1,
         transition: 'opacity 0.3s ease',
         pointerEvents: fading ? 'none' : 'auto',
       }}
     >
-      <img
-        src="/splash.png"
-        alt="Bibleplan"
-        style={{ width: 120, height: 120, objectFit: 'contain' }}
-      />
-      <div style={{ fontSize: 22, fontWeight: 700, color: '#1f2937' }}>
-        Bibleplan
+      {/* Logo + Name mittig */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+        <img
+          src="/splash.png"
+          alt="Bibleplan"
+          style={{ width: 120, height: 120, objectFit: 'contain' }}
+        />
+        <div style={{ fontSize: 22, fontWeight: 700, color: '#1f2937' }}>
+          Bibleplan
+        </div>
+      </div>
+
+      {/* Unten: "from MMpoka" */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 40,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 2,
+        }}
+      >
+        <div style={{ fontSize: 13, color: '#6b7280' }}>from</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: '#f5a623' }}>
+          MMpoka
+        </div>
       </div>
     </div>
   )
