@@ -5,11 +5,16 @@ import { ApiClient, BibleClient } from '@youversion/platform-core'
 const apiClient = new ApiClient({ appKey: import.meta.env.VITE_YOUVERSION_APP_KEY })
 const bibleClient = new BibleClient(apiClient)
 
-// Version-IDs: DE = HFA (73), FR = LSG (93), EN = NIV (111)
 const VERSION_IDS: Record<'de' | 'fr' | 'en', number> = {
-  de: 73,   // Hoffnung für Alle
-  fr: 93,   // Bible Segond 1910 (LSG)
-  en: 111,  // New International Version 2011 (NIV)
+  de: 73,
+  fr: 93,
+  en: 111,
+}
+
+const ATTRIBUTION: Record<'de' | 'fr' | 'en', string> = {
+  de: 'Hoffnung für Alle © Biblica',
+  fr: 'Louis Segond 1910 © Public Domain',
+  en: 'New International Version © Biblica',
 }
 
 const COLORS: { key: string; label: string; hex: string }[] = [
@@ -28,14 +33,9 @@ interface Props {
   userId: string | null
 }
 
-/**
- * Parst YouVersion-HTML in Verse.
- * Die API liefert: <span class="yv-v" v="1"><span class="yv-vlbl">1 </span>Text...</span>
- */
 function parseVersesFromHtml(html: string): { number: number; text: string }[] {
   const parser = new DOMParser()
   const doc = parser.parseFromString(html, 'text/html')
-
   const verseSpans = doc.querySelectorAll('span.yv-v')
   const verses: { number: number; text: string }[] = []
 
@@ -44,15 +44,12 @@ function parseVersesFromHtml(html: string): { number: number; text: string }[] {
     if (!numAttr) return
     const num = Number(numAttr)
     if (isNaN(num)) return
-
     const clone = span.cloneNode(true) as HTMLElement
     const label = clone.querySelector('.yv-vlbl')
     if (label) label.remove()
-
     const text = clone.textContent?.replace(/\s+/g, ' ').trim() || ''
     if (text) verses.push({ number: num, text })
   })
-
   return verses
 }
 
@@ -62,7 +59,6 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showColorsFor, setShowColorsFor] = useState<number | null>(null)
-  const [attribution, setAttribution] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -71,18 +67,19 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
       setError(null)
       try {
         const versionId = VERSION_IDS[lang]
-        const display = await bibleClient.getPassageDisplay({
+        const passage: any = await bibleClient.getPassage(
           versionId,
-          passageId: `${bookId}.${chapter}`,
-          includeHeadings: false,
-          includeNotes: false,
-        })
+          `${bookId}.${chapter}`,
+          'html'
+        )
 
-        const parsed = parseVersesFromHtml(display.html)
-        if (!cancelled) {
-          setVerses(parsed)
-          setAttribution(display.attribution?.text ?? null)
-        }
+        const html: string =
+          typeof passage?.content === 'string'
+            ? passage.content
+            : ''
+
+        const parsed = parseVersesFromHtml(html)
+        if (!cancelled) setVerses(parsed)
       } catch (e: any) {
         if (!cancelled) setError('Text konnte nicht geladen werden: ' + (e?.message ?? e))
       } finally {
@@ -152,77 +149,26 @@ export function ChapterText({ lang, bookId, chapter, bookLabel, userId }: Props)
         {verses.map(v => {
           const colorKey = highlights[v.number]
           const colorHex = COLORS.find(c => c.key === colorKey)?.hex
-
           return (
             <div key={v.number} style={{ display: 'flex', flexDirection: 'column' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  marginBottom: 4,
-                }}
-              >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                 <span style={{ fontWeight: 700, minWidth: 24 }}>{v.number}.</span>
-
-                <button
-                  onClick={() => setShowColorsFor(showColorsFor === v.number ? null : v.number)}
-                  style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }}
-                  title="Markieren"
-                >
-                  🎨
-                </button>
-
-                <button
-                  onClick={() => copyVerse(v)}
-                  style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }}
-                  title="Kopieren"
-                >
-                  📋
-                </button>
-
+                <button onClick={() => setShowColorsFor(showColorsFor === v.number ? null : v.number)} style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }} title="Markieren">🎨</button>
+                <button onClick={() => copyVerse(v)} style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 14 }} title="Kopieren">📋</button>
                 {showColorsFor === v.number && (
                   <div style={{ display: 'flex', gap: 4, marginLeft: 4 }}>
                     {COLORS.map(c => (
-                      <button
-                        key={c.key}
-                        onClick={() => toggleHighlight(v.number, v.text, c.key)}
-                        style={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          background: c.hex,
-                          border: colorKey === c.key ? '2px solid var(--primary)' : '1px solid #999',
-                          cursor: 'pointer',
-                        }}
-                        title={c.label}
-                      />
+                      <button key={c.key} onClick={() => toggleHighlight(v.number, v.text, c.key)} style={{ width: 20, height: 20, borderRadius: '50%', background: c.hex, border: colorKey === c.key ? '2px solid var(--primary)' : '1px solid #999', cursor: 'pointer' }} title={c.label} />
                     ))}
                   </div>
                 )}
               </div>
-
-              <div
-                style={{
-                  padding: '4px 6px',
-                  background: colorHex || 'transparent',
-                  borderRadius: 6,
-                  color: colorHex ? '#1f2937' : 'var(--text)',
-                  lineHeight: 1.5,
-                }}
-              >
-                {v.text}
-              </div>
+              <div style={{ padding: '4px 6px', background: colorHex || 'transparent', borderRadius: 6, color: colorHex ? '#1f2937' : 'var(--text)', lineHeight: 1.5 }}>{v.text}</div>
             </div>
           )
         })}
       </div>
-
-      {attribution && (
-        <div style={{ marginTop: 12, fontSize: 11, color: 'var(--text-muted)' }}>
-          {attribution}
-        </div>
-      )}
+      <div style={{ marginTop: 12, fontSize: 11, color: 'var(--text-muted)' }}>{ATTRIBUTION[lang]}</div>
     </div>
   )
 }
