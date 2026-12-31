@@ -309,7 +309,9 @@ function App() {
       <header className="header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <img src="/logo.png" alt="Logo" style={{ height: '40px', width: 'auto' }} />
-          <h1>{t.title}</h1>
+          <h1 style={{ fontFamily: 'Lora, Georgia, serif', fontSize: 24, margin: 0 }}>
+            {t.title}
+          </h1>
         </div>
         <div className="controls">
           <select className="select-input" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedMonth(null); setSelectedDay(null) }}>
@@ -430,7 +432,7 @@ function App() {
                           <tr key={row.day} className={rowClass}>
                             <td data-label={t.tag} style={{ textAlign: 'center' }}>
                               {row.day}
-                              {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: '#f59e0b', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
+                              {isToday && <span style={{ marginLeft: '5px', fontSize: '10px', backgroundColor: 'var(--primary)', color: 'white', padding: '2px 6px', borderRadius: '10px' }}>{t.today}</span>}
                             </td>
                             <td data-label={t.datum}>{getDateForDay(row.date)}</td>
 
@@ -553,7 +555,6 @@ function App() {
 
       <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
 
-      {/* Splash Screen – erscheint 2 Sekunden beim Start */}
       <SplashScreen duration={2000} />
     </div>
   )

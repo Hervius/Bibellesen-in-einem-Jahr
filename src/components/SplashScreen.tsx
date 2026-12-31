@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 interface SplashScreenProps {
-  duration?: number // Millisekunden, Standard 2000 (2 Sekunden)
+  duration?: number
 }
 
 export function SplashScreen({ duration = 2000 }: SplashScreenProps) {
@@ -10,8 +10,7 @@ export function SplashScreen({ duration = 2000 }: SplashScreenProps) {
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setFading(true), duration)
-    const hideTimer = setTimeout(() => setVisible(false), duration + 300)
-
+    const hideTimer = setTimeout(() => setVisible(false), duration + 400)
     return () => {
       clearTimeout(fadeTimer)
       clearTimeout(hideTimer)
@@ -25,42 +24,55 @@ export function SplashScreen({ duration = 2000 }: SplashScreenProps) {
       style={{
         position: 'fixed',
         inset: 0,
-        background: '#ffffff',
+        background: 'var(--bg)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 9999,
         opacity: fading ? 0 : 1,
-        transition: 'opacity 0.3s ease',
+        transition: 'opacity 0.4s ease',
         pointerEvents: fading ? 'none' : 'auto',
       }}
     >
-      {/* Logo + Name mittig */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
         <img
           src="/splash.png"
           alt="Bibleplan"
-          style={{ width: 120, height: 120, objectFit: 'contain' }}
+          style={{ width: 128, height: 128, objectFit: 'contain' }}
         />
-        <div style={{ fontSize: 22, fontWeight: 700, color: '#1f2937' }}>
+        <div
+          style={{
+            fontFamily: 'Lora, Georgia, serif',
+            fontSize: 28,
+            fontWeight: 600,
+            color: 'var(--text)',
+            letterSpacing: '-0.01em',
+          }}
+        >
           Bibleplan
         </div>
       </div>
 
-      {/* Unten: "from MMpoka" */}
       <div
         style={{
           position: 'absolute',
-          bottom: 40,
+          bottom: 48,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           gap: 2,
         }}
       >
-        <div style={{ fontSize: 13, color: '#6b7280' }}>from</div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: '#f5a623' }}>
+        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>from</div>
+        <div
+          style={{
+            fontFamily: 'Lora, Georgia, serif',
+            fontSize: 20,
+            fontWeight: 600,
+            color: 'var(--primary)',
+          }}
+        >
           MMpoka
         </div>
       </div>

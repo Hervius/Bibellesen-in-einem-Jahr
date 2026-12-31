@@ -40,26 +40,35 @@ export function MonthOverview({ year, rows, doneDays, lang, onSelectMonth }: Mon
             onClick={() => onSelectMonth(m.month)}
             style={{
               padding: 12,
-              borderRadius: 8,
+              borderRadius: 10,
               border: '1px solid var(--border)',
-              background: m.percent === 100 ? 'rgba(76, 175, 80, 0.15)' : 'var(--card-bg)',
+              background: m.percent === 100 ? 'rgba(184, 134, 11, 0.10)' : 'var(--card-bg)',
               cursor: 'pointer',
               textAlign: 'left',
-              transition: 'transform 0.1s ease',
+              transition: 'border-color 0.2s ease, background 0.2s ease',
               color: 'var(--text)',
             }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--primary)'
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border)'
+            }}
           >
-            <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 6 }}>{m.name}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
+            <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 6, fontFamily: 'Lora, Georgia, serif' }}>
+              {m.name}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
               {m.doneInMonth} / {m.totalReadingDays} {lang === 'de' ? 'Tage' : lang === 'fr' ? 'jours' : 'days'}
             </div>
-            <div style={{ height: 6, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ height: 5, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${m.percent}%`,
                   height: '100%',
-                  background: m.percent === 100 ? '#4caf50' : '#2196f3',
+                  background: 'var(--primary)',
                   borderRadius: 3,
+                  transition: 'width 0.3s ease',
                 }}
               />
             </div>

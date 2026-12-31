@@ -67,9 +67,9 @@ export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: Dashb
     fetchDashboard()
   }, [year])
 
-  if (loading) return <div style={{ padding: 12 }}>Lade …</div>
-  if (error) return <div style={{ padding: 12, color: 'red' }}>Fehler: {error}</div>
-  if (users.length === 0) return <div style={{ padding: 12 }}>Noch keine öffentlichen Fortschritte.</div>
+  if (loading) return <div style={{ padding: 12, color: 'var(--text-muted)' }}>Lade …</div>
+  if (error) return <div style={{ padding: 12, color: 'var(--accent-red, #c00)' }}>Fehler: {error}</div>
+  if (users.length === 0) return <div style={{ padding: 12, color: 'var(--text-muted)' }}>Noch keine öffentlichen Fortschritte.</div>
 
   const total = users.length
   const myIndex = currentUserId ? users.findIndex(u => u.userId === currentUserId) : -1
@@ -97,7 +97,9 @@ export function Dashboard({ year = 2026, totalDays = 365, currentUserId }: Dashb
 
   return (
     <div style={{ padding: 8 }}>
-      <h4 style={{ margin: '0 0 8px 0', fontSize: 14 }}>Fortschritt – {year}</h4>
+      <h4 style={{ margin: '0 0 10px 0', fontSize: 14, color: 'var(--text-muted)', fontWeight: 600 }}>
+        Fortschritt – {year}
+      </h4>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {visible.map((entry, idx) => (
           <React.Fragment key={`${entry.user.userId}-${entry.rank}`}>
@@ -139,7 +141,8 @@ function DashboardRow({
       .then(({ data }) => { if (data?.signedUrl) setAvatarSrc(data.signedUrl) })
   }, [user.avatarUrl])
 
-  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`
+  // Goldene Medaillen für Top 3
+  const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null
   const displayName = user.nickname || `${user.userId.slice(0, 6)}…`
 
   return (
@@ -147,38 +150,81 @@ function DashboardRow({
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 8,
-        padding: 6,
+        gap: 10,
+        padding: '8px 10px',
         background: highlight
-          ? 'rgba(76, 175, 80, 0.15)'
+          ? 'rgba(184, 134, 11, 0.12)'
           : rank <= 3
-            ? 'rgba(245, 197, 24, 0.15)'
-            : 'var(--card-bg)',
-        borderRadius: 6,
+            ? 'rgba(184, 134, 11, 0.06)'
+            : 'transparent',
+        borderRadius: 10,
         border: highlight
-          ? '2px solid #4caf50'
+          ? '1px solid var(--primary)'
           : rank === 1
-            ? '1px solid #f5c518'
+            ? '1px solid rgba(184, 134, 11, 0.35)'
             : '1px solid var(--border)',
         fontSize: 13,
         color: 'var(--text)',
       }}
     >
-      <div style={{ width: 26, textAlign: 'center', fontWeight: 700 }}>{medal}</div>
+      {/* Platz / Medaille */}
+      <div style={{ width: 28, textAlign: 'center', fontWeight: 700, fontSize: medal ? 18 : 14 }}>
+        {medal ?? <span style={{ color: 'var(--text-muted)' }}>{rank}</span>}
+      </div>
+
+      {/* Avatar */}
       {avatarSrc ? (
-        <img src={avatarSrc} alt="" style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }} />
+        <img
+          src={avatarSrc}
+          alt=""
+          style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }}
+        />
       ) : (
-        <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--text-muted)' }}>?</div>
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: '50%',
+            background: 'var(--border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 11,
+            color: 'var(--text-muted)',
+          }}
+        >
+          ?
+        </div>
       )}
+
+      {/* Name + Fortschritt */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ fontWeight: highlight ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+          <span
+            style={{
+              fontWeight: highlight ? 700 : 500,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              color: 'var(--text)',
+            }}
+          >
             {displayName}
           </span>
-          <span style={{ fontWeight: 600 }}>{user.completedDays}/{totalDays}</span>
+          <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+            {user.completedDays}/{totalDays}
+          </span>
         </div>
-        <div style={{ height: 5, background: 'var(--border)', borderRadius: 3, overflow: 'hidden', marginTop: 2 }}>
-          <div style={{ width: `${pct}%`, height: '100%', background: highlight ? '#4caf50' : '#2196f3' }} />
+        <div style={{ height: 4, background: 'var(--border)', borderRadius: 2, overflow: 'hidden' }}>
+          <div
+            style={{
+              width: `${pct}%`,
+              height: '100%',
+              background: 'var(--primary)',
+              borderRadius: 2,
+              transition: 'width 0.3s ease',
+            }}
+          />
         </div>
       </div>
     </div>
