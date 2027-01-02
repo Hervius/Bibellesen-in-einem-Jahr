@@ -20,7 +20,7 @@ export interface ExportOptions {
 
 async function loadLogoDataUrl(): Promise<string | null> {
   try {
-    const res = await fetch('/logo.png')
+    const res = await fetch('/logo CBS.png')
     if (!res.ok) return null
     const blob = await res.blob()
     return await new Promise<string>((resolve) => {
