@@ -21,6 +21,8 @@ import { MyHighlights } from './components/MyHighlights'
 import { BottomNav } from './components/BottomNav'
 import { BibleBrowser } from './components/BibleBrowser'
 import { SplashScreen } from './components/SplashScreen'
+import { Greeting } from './components/Greeting'
+import { TopVerses } from './components/TopVerses'
 import './App.css'
 
 type Lang = 'de' | 'fr' | 'en'
@@ -65,7 +67,6 @@ function App() {
 
   const [activeTab, setActiveTab] = useState<'home' | 'read' | 'bible' | 'highlights' | 'profile'>('home')
 
-  // Splash nur einmal beim ersten Laden
   const [showSplash, setShowSplash] = useState(true)
 
   useEffect(() => {
@@ -356,9 +357,11 @@ function App() {
         </div>
       </header>
 
-      {/* TAB: Start – Fortschritt, Wort des Tages, Community-Ranking */}
+      {/* TAB: Start */}
       {activeTab === 'home' && (
         <>
+          <Greeting lang={lang} nickname={user?.user_metadata?.nickname || null} />
+
           <div className="card progress-container">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 'bold' }}>
               <span>{lang === 'de' ? 'Fortschritt' : lang === 'fr' ? 'Progression' : 'Progress'}</span>
@@ -373,7 +376,7 @@ function App() {
           </div>
 
           <div className="card">
-            <WordOfDay year={year} lang={lang} />
+            <WordOfDay year={year} lang={lang} userId={user?.id ?? null} />
           </div>
 
           {user && (
@@ -502,59 +505,63 @@ function App() {
 
       {/* TAB: Profil */}
       {activeTab === 'profile' && (
-        <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
-          <h2 style={{ marginTop: 0 }}>{lang === 'de' ? 'Profil' : lang === 'fr' ? 'Profil' : 'Profile'}</h2>
+        <>
+          <div className="card" style={{ maxWidth: 720, margin: '0 auto' }}>
+            <h2 style={{ marginTop: 0 }}>{lang === 'de' ? 'Profil' : lang === 'fr' ? 'Profil' : 'Profile'}</h2>
 
-          {user ? (
-            <>
-              <ProfileEditor userId={user.id} lang={lang} onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)} />
-              <button onClick={signOut} className="select-input" style={{ cursor: 'pointer', marginTop: 12 }}>
-                {t.logout}
-              </button>
-            </>
-          ) : (
-            <>
-              {ENABLE_LOGIN && (
-                <div className="auth-box">
-                  {showForgotPassword ? (
-                    <div style={{ width: '100%' }}>
-                      <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
-                        {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
-                      </p>
-                      <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
-                        <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
-                          {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
-                        </button>
-                        <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
-                          {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
-                        </button>
-                      </form>
-                    </div>
-                  ) : (
-                    <div style={{ width: '100%' }}>
-                      <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
-                      <form onSubmit={handleAuth} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
-                        <input type="password" className="select-input" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} />
-                        <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
-                          {isRegistering ? t.register : t.login}
-                        </button>
-                        <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
-                          {isRegistering ? t.hasAccount : t.noAccount}
-                        </button>
-                        <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13 }}>
-                          {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
-                        </button>
-                      </form>
-                      {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
+            {user ? (
+              <>
+                <ProfileEditor userId={user.id} lang={lang} onProfileUpdated={() => setDashboardRefreshKey(k => k + 1)} />
+                <button onClick={signOut} className="select-input" style={{ cursor: 'pointer', marginTop: 12 }}>
+                  {t.logout}
+                </button>
+              </>
+            ) : (
+              <>
+                {ENABLE_LOGIN && (
+                  <div className="auth-box">
+                    {showForgotPassword ? (
+                      <div style={{ width: '100%' }}>
+                        <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>
+                          {lang === 'de' ? 'Gib deine E-Mail ein, um ein neues Passwort zu setzen.' : lang === 'fr' ? 'Entre ton e-mail pour définir un nouveau mot de passe.' : 'Enter your email to set a new password.'}
+                        </p>
+                        <form onSubmit={handleForgotPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                          <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                            {lang === 'de' ? 'Link senden' : lang === 'fr' ? 'Envoyer le lien' : 'Send link'}
+                          </button>
+                          <button type="button" onClick={() => setShowForgotPassword(false)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
+                            {lang === 'de' ? 'Zurück' : lang === 'fr' ? 'Retour' : 'Back'}
+                          </button>
+                        </form>
+                      </div>
+                    ) : (
+                      <div style={{ width: '100%' }}>
+                        <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)' }}>{t.localHint}</p>
+                        <form onSubmit={handleAuth} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <input type="email" className="select-input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} />
+                          <input type="password" className="select-input" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.password} />
+                          <button type="submit" className="select-input" style={{ backgroundColor: 'var(--primary)', color: 'white', border: 'none', fontWeight: 'bold' }}>
+                            {isRegistering ? t.register : t.login}
+                          </button>
+                          <button type="button" onClick={() => setIsRegistering(!isRegistering)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
+                            {isRegistering ? t.hasAccount : t.noAccount}
+                          </button>
+                          <button type="button" onClick={() => setShowForgotPassword(true)} style={{ padding: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13 }}>
+                            {lang === 'de' ? 'Passwort vergessen?' : lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot password?'}
+                          </button>
+                        </form>
+                        {authError && <p style={{ color: 'red', margin: '5px 0 0 0', fontSize: 14 }}>{authError}</p>}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <TopVerses year={year} />
+        </>
       )}
 
       <LegalPages lang={lang} />
@@ -566,7 +573,6 @@ function App() {
 
       <BottomNav active={activeTab} onChange={setActiveTab} lang={lang} />
 
-      {/* Splash nur einmal beim ersten Laden */}
       {showSplash && <SplashScreen duration={2000} />}
     </div>
   )
