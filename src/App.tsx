@@ -69,10 +69,24 @@ function App() {
 
   const [showSplash, setShowSplash] = useState(true)
 
+  // NEU: Spitzname aus profiles
+  const [nickname, setNickname] = useState<string | null>(null)
+
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2000)
     return () => clearTimeout(timer)
   }, [])
+
+  // NEU: Profil (Spitzname) laden
+  useEffect(() => {
+    if (!user) { setNickname(null); return }
+    supabase
+      .from('profiles')
+      .select('nickname')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => setNickname(data?.nickname ?? null))
+  }, [user])
 
   useEffect(() => {
     const root = document.documentElement
@@ -251,6 +265,8 @@ function App() {
       const options = {
         title: `${t.title} – ${monthName} ${year}`,
         fileName: `bibelleseplan-${year}-${String(exportMonth + 1).padStart(2, '0')}`,
+        year,
+        month: exportMonth,
         labels: { tag: t.tag, datum: t.datum, ot: t.ot, nt: t.nt, done: '✓' },
         rows: exportRows
       }
@@ -360,7 +376,7 @@ function App() {
       {/* TAB: Start */}
       {activeTab === 'home' && (
         <>
-          <Greeting lang={lang} nickname={user?.user_metadata?.nickname || null} />
+          <Greeting lang={lang} nickname={nickname} />
 
           <div className="card progress-container">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 'bold' }}>
